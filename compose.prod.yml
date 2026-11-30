@@ -37,12 +37,22 @@ services:
       MONGODB_URI: ${MONGODB_URI}
       HOUSEHOLD_ID: ${HOUSEHOLD_ID}
       USER_ID: ${USER_ID}
-    # For testing on the home network only. Remove once the tunnel is in front.
-    ports:
-      - "8090:3000"
+    # No ports: the only way in is the tunnel, behind Cloudflare Access.
     depends_on:
       mongo:
         condition: service_healthy
+
+  # Tunnel route in the Cloudflare dashboard: vesta.rwalsh.uk -> http://api:3000
+  cloudflared:
+    image: cloudflare/cloudflared:2026.8.3
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    mem_limit: 128m
+    logging: *logging
+    environment:
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN} # read from env, so it isn't in `ps` output
+    depends_on:
+      - api
 
 volumes:
   mongo_data:
