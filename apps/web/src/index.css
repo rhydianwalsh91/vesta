@@ -1,0 +1,158 @@
+:root {
+	--ink: #000f08;
+	--sage: #4e6e5d;
+	--mint: #31e981;
+	--white: #ffffff;
+	--red: #a31621;
+
+	--bg: var(--white);
+	--text: var(--ink);
+	--muted: var(--sage);
+	--border: var(--sage);
+	--link: var(--sage);
+	/* Accent and danger are fills: mint is unreadable as text on white, red on ink. */
+	--accent: var(--mint);
+	--on-accent: var(--ink);
+	--danger: var(--red);
+	--on-danger: var(--white);
+
+	font:
+		16px / 1.5 system-ui,
+		"Segoe UI",
+		Roboto,
+		sans-serif;
+	color-scheme: light dark;
+	color: var(--text);
+	background: var(--bg);
+	-webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: var(--ink);
+		--text: var(--white);
+		/* Sage on ink is only 3.5:1, so muted text uses a white/ink mix (7.3:1). */
+		--muted: color-mix(in srgb, var(--white) 60%, var(--ink));
+		--link: var(--mint);
+	}
+}
+
+body {
+	margin: 0;
+}
+
+/* Mobile first: one column with a 16px gutter, capped so it stays readable on desktop. */
+#root {
+	max-width: 32rem;
+	min-height: 100svh;
+	margin: 0 auto;
+	padding: 16px;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+h1 {
+	font-size: 28px;
+	line-height: 1.2;
+	font-weight: 600;
+	margin: 8px 0 0;
+	@media (min-width: 640px) {
+		font-size: 36px;
+	}
+}
+
+p {
+	margin: 0;
+}
+
+a {
+	color: var(--link);
+}
+
+/* Shopping list: full-width rows with 48px tap targets. */
+ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+li {
+	border-bottom: 1px solid var(--border);
+}
+
+li label {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 48px;
+	cursor: pointer;
+}
+
+li:has(input:checked) {
+	color: var(--muted);
+}
+
+.qty {
+	margin-left: auto;
+	color: var(--muted);
+}
+
+input[type="checkbox"] {
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+/* Forms */
+form,
+form label {
+	display: grid;
+	gap: 12px;
+}
+
+form label {
+	gap: 4px;
+}
+
+/* 16px font stops iOS zooming into the field on focus. */
+input:not([type="checkbox"]) {
+	font: inherit;
+	padding: 12px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--bg);
+	color: var(--text);
+}
+
+button {
+	font: inherit;
+	min-height: 48px;
+	padding: 0 20px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: transparent;
+	color: var(--text);
+	cursor: pointer;
+}
+
+button[type="submit"] {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+}
+
+button:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.error {
+	padding: 12px;
+	border-radius: 8px;
+	background: var(--danger);
+	color: var(--on-danger);
+}
