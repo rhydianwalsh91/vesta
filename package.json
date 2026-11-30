@@ -11,8 +11,7 @@
 		"lint": "biome check .",
 		"format": "biome format --write .",
 		"typecheck": "pnpm -r typecheck",
-		"test": "pnpm -r test",
-		"tags": "node scripts/new-tags.ts"
+		"test": "pnpm -r test"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.15",

@@ -116,6 +116,17 @@ describe("app", () => {
 		expect(res.status).toBe(409);
 	});
 
+	it("POST /api/tags creates a tag that scans as unregistered until assigned", async () => {
+		const res = await post("/api/tags");
+		expect(res.status).toBe(201);
+		const { id } = await res.json();
+
+		expect(await (await post(`/api/scan/${id}`)).json()).toMatchObject({
+			result: "unregistered",
+		});
+		expect((await assign(id, { name: "Rice" })).status).toBe(201);
+	});
+
 	const seedEntry = async () => {
 		await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 		const r = await scan(db(), "h1", "abc234", "u1");

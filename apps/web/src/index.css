@@ -138,7 +138,8 @@ button {
 	cursor: pointer;
 }
 
-button[type="submit"] {
+button[type="submit"],
+button.primary {
 	background: var(--accent);
 	border-color: var(--accent);
 	color: var(--on-accent);
@@ -148,6 +149,14 @@ button[type="submit"] {
 button:disabled {
 	opacity: 0.6;
 	cursor: default;
+}
+
+/* One tap selects the whole URL; long URLs wrap instead of scrolling sideways. */
+.tag-url {
+	font-family: ui-monospace, monospace;
+	overflow-wrap: anywhere;
+	-webkit-user-select: all;
+	user-select: all;
 }
 
 .error {

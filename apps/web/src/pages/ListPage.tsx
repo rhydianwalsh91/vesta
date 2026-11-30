@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShoppingEntry } from "@vesta/shared";
+import { Link } from "react-router";
 import { client } from "../api";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
@@ -34,6 +35,7 @@ export function ListPage() {
 					))}
 				</ul>
 			)}
+			<Link to="/tags/new">New tag</Link>
 		</>
 	);
 }

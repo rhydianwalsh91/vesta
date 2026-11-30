@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
 	assignTag,
+	createTag,
 	getList,
 	removeEntry,
 	scan,
@@ -58,6 +59,12 @@ export function createApp(db: Db, auth: Auth) {
 					return c.json(result); // "unregistered" is a normal answer, not an error
 				},
 			)
+
+			// A new, unassigned tag ID to write onto a sticker.
+			.post("/api/tags", async (c) => {
+				const id = await createTag(db, c.get("householdId"));
+				return c.json({ id }, 201);
+			})
 
 			// Registers a tag: creates the pantry item (and ingredient) and links the tag.
 			.post(
