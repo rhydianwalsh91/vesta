@@ -3,9 +3,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
 
-// Always the real domain, even in dev: this URL goes on a physical sticker.
-const tagUrl = (id: string) => `https://vesta.rwalsh.uk/t/${id}`;
-
 // iPhone browsers can't write NFC (no Web NFC), so the URL is copied into NFC Tools.
 export function NewTagPage() {
 	const [copied, setCopied] = useState<boolean>();
@@ -18,7 +15,7 @@ export function NewTagPage() {
 		mutationFn: async () => {
 			const res = await client.api.tags.$post();
 			if (!res.ok) throw new Error(`POST /api/tags failed: ${res.status}`);
-			return tagUrl((await res.json()).id);
+			return (await res.json()).url;
 		},
 		onMutate: () => setCopied(undefined),
 	});
