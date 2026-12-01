@@ -5,6 +5,7 @@ import "./index.css";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { ListPage } from "./pages/ListPage";
 import { NewTagPage } from "./pages/NewTagPage";
+import { PantryPage } from "./pages/PantryPage";
 import { ScanPage } from "./pages/ScanPage";
 
 // One cache for the whole app; every useQuery reads from it.
@@ -16,6 +17,7 @@ createRoot(document.getElementById("root")!).render(
 			<BrowserRouter>
 				<Routes>
 					<Route path="/list" element={<ListPage />} />
+					<Route path="/pantry" element={<PantryPage />} />
 					<Route path="/t/:tagId" element={<ScanPage />} />
 					<Route path="/tags/new" element={<NewTagPage />} />
 				</Routes>
