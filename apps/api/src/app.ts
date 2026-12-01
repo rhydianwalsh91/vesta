@@ -3,6 +3,7 @@ import {
 	assignTag,
 	createTag,
 	getList,
+	getPantry,
 	removeEntry,
 	scan,
 	TagAlreadyAssignedError,
@@ -42,6 +43,11 @@ export function createApp(db: Db, auth: Auth) {
 			.get("/api/list", async (c) => {
 				const list = await getList(db, c.get("householdId"));
 				return c.json(list);
+			})
+
+			// Everything tracked in the pantry, A to Z.
+			.get("/api/pantry", async (c) => {
+				return c.json(await getPantry(db, c.get("householdId")));
 			})
 
 			// A scan is a POST so link previews and prefetching can never add items.

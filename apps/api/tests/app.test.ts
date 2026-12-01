@@ -41,6 +41,20 @@ describe("app", () => {
 		expect(await res.json()).toEqual([]);
 	});
 
+	it("GET /api/pantry returns registered pantry items", async () => {
+		await assignTag(db(), "h1", "abc234", {
+			name: "Olive oil",
+			location: "Cupboard",
+		});
+
+		const res = await createApp(db(), auth).request("/api/pantry");
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject([
+			{ name: "Olive oil", location: "Cupboard" },
+		]);
+	});
+
 	const post = (path: string) =>
 		createApp(db(), auth).request(path, { method: "POST" });
 
