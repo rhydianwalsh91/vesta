@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { HomePage } from "./pages/HomePage";
 import { ListPage } from "./pages/ListPage";
 import { NewTagPage } from "./pages/NewTagPage";
 import { PantryPage } from "./pages/PantryPage";
@@ -16,6 +17,7 @@ createRoot(document.getElementById("root")!).render(
 		<QueryClientProvider client={queryClient}>
 			<BrowserRouter>
 				<Routes>
+					<Route path="/" element={<HomePage />} />
 					<Route path="/list" element={<ListPage />} />
 					<Route path="/pantry" element={<PantryPage />} />
 					<Route path="/t/:tagId" element={<ScanPage />} />
