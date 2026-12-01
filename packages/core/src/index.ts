@@ -10,6 +10,8 @@ export {
 	type TagDoc,
 } from "./db.js";
 export { assignTag, TagAlreadyAssignedError } from "./pantry/assignTag.js";
+export { createTag } from "./pantry/createTag.js";
+export { getPantry } from "./pantry/list.js";
 export { scan } from "./pantry/scan.js";
 export { addToList } from "./shopping/addToList.js";
 export { getList, removeEntry, updateEntry } from "./shopping/list.js";

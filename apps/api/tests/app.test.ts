@@ -41,6 +41,20 @@ describe("app", () => {
 		expect(await res.json()).toEqual([]);
 	});
 
+	it("GET /api/pantry returns registered pantry items", async () => {
+		await assignTag(db(), "h1", "abc234", {
+			name: "Olive oil",
+			location: "Cupboard",
+		});
+
+		const res = await createApp(db(), auth).request("/api/pantry");
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject([
+			{ name: "Olive oil", location: "Cupboard" },
+		]);
+	});
+
 	const post = (path: string) =>
 		createApp(db(), auth).request(path, { method: "POST" });
 
@@ -114,6 +128,18 @@ describe("app", () => {
 		const res = await assign("abc234", { name: "Pasta" });
 
 		expect(res.status).toBe(409);
+	});
+
+	it("POST /api/tags creates a tag that scans as unregistered until assigned", async () => {
+		const res = await post("/api/tags");
+		expect(res.status).toBe(201);
+		const { id, url } = await res.json();
+		expect(url).toBe(`https://vesta.rwalsh.uk/t/${id}`);
+
+		expect(await (await post(`/api/scan/${id}`)).json()).toMatchObject({
+			result: "unregistered",
+		});
+		expect((await assign(id, { name: "Rice" })).status).toBe(201);
 	});
 
 	const seedEntry = async () => {

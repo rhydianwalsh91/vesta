@@ -1,7 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import {
 	assignTag,
+	createTag,
 	getList,
+	getPantry,
 	removeEntry,
 	scan,
 	TagAlreadyAssignedError,
@@ -43,6 +45,11 @@ export function createApp(db: Db, auth: Auth) {
 				return c.json(list);
 			})
 
+			// Everything tracked in the pantry, A to Z.
+			.get("/api/pantry", async (c) => {
+				return c.json(await getPantry(db, c.get("householdId")));
+			})
+
 			// A scan is a POST so link previews and prefetching can never add items.
 			.post(
 				"/api/scan/:tagId",
@@ -58,6 +65,13 @@ export function createApp(db: Db, auth: Auth) {
 					return c.json(result); // "unregistered" is a normal answer, not an error
 				},
 			)
+
+			// A new, unassigned tag ID to write onto a sticker.
+			.post("/api/tags", async (c) => {
+				const id = await createTag(db, c.get("householdId"));
+				// The URL goes on a physical sticker: never change the domain or path.
+				return c.json({ id, url: `https://vesta.rwalsh.uk/t/${id}` }, 201);
+			})
 
 			// Registers a tag: creates the pantry item (and ingredient) and links the tag.
 			.post(
