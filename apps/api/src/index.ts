@@ -16,6 +16,14 @@ const app = createApp(db, {
 // In dev there's no build and Vite serves the app instead.
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
 if (existsSync(webDist)) {
+	// Browsers must re-check index.html each visit, or after a deploy they keep
+	// loading the old app. The JS/CSS files have hashed names, so they can stay cached.
+	app.use("*", async (c, next) => {
+		await next();
+		if (c.res.headers.get("content-type")?.startsWith("text/html")) {
+			c.res.headers.set("Cache-Control", "no-cache");
+		}
+	});
 	app.use("*", serveStatic({ root: webDist }));
 	// /list, /t/:tagId etc. are client-side routes: any other GET gets index.html,
 	// so a tag opened straight from NFC loads the app. /api/* still 404s.
