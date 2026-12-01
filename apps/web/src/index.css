@@ -71,6 +71,25 @@ a {
 	color: var(--link);
 }
 
+/* Home page: each choice is a big card you can't miss with a thumb. */
+nav {
+	display: grid;
+	gap: 12px;
+}
+
+nav a {
+	display: flex;
+	align-items: center;
+	min-height: 72px;
+	padding: 0 20px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	color: var(--text);
+	font-size: 20px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
 /* Shopping list: full-width rows with 48px tap targets. */
 ul {
 	list-style: none;
@@ -80,9 +99,13 @@ ul {
 
 li {
 	border-bottom: 1px solid var(--border);
+	display: flex;
+	align-items: center;
+	min-height: 48px;
 }
 
 li label {
+	flex: 1;
 	display: flex;
 	align-items: center;
 	gap: 12px;

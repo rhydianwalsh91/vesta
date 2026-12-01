@@ -36,6 +36,7 @@ export function ListPage() {
 				</ul>
 			)}
 			<Link to="/tags/new">New tag</Link>
+			<Link to="/">Home</Link>
 		</>
 	);
 }

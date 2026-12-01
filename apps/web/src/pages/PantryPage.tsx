@@ -38,6 +38,7 @@ export function PantryPage() {
 				</ul>
 			)}
 			<Link to="/tags/new">New tag</Link>
+			<Link to="/">Home</Link>
 		</>
 	);
 }
