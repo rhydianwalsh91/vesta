@@ -1,0 +1,9 @@
+# Dev stack on the VM: compose.prod.yml with this file laid over it. The dev clone's .env sets
+#   COMPOSE_FILE=compose.prod.yml:compose.dev.yml
+#   COMPOSE_PROJECT_NAME=vesta-dev
+# so plain `docker compose ...` in ~/vesta-dev means dev, with its own Mongo and volume.
+services:
+  api:
+    ports: ["8090:3000"] # LAN only: http://192.168.68.161:8090, no tunnel, no Cloudflare Access
+  cloudflared:
+    profiles: [never] # a service with a profile only starts when that profile is switched on
