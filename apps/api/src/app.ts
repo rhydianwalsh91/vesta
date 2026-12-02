@@ -40,7 +40,7 @@ export function createApp(db: Db, auth: Auth) {
 			})
 
 			// List all the items on the shopping list.
-			.get("/api/list", async (c) => {
+			.get("/api/shopping", async (c) => {
 				const list = await getList(db, c.get("householdId"));
 				return c.json(list);
 			})
@@ -99,7 +99,7 @@ export function createApp(db: Db, auth: Auth) {
 
 			// Check an entry off or change its quantity.
 			.patch(
-				"/api/list/entries/:entryId",
+				"/api/shopping/entries/:entryId",
 				zValidator("param", EntryParamSchema),
 				zValidator("json", UpdateEntryInputSchema),
 				async (c) => {
@@ -117,7 +117,7 @@ export function createApp(db: Db, auth: Auth) {
 			)
 
 			.delete(
-				"/api/list/entries/:entryId",
+				"/api/shopping/entries/:entryId",
 				zValidator("param", EntryParamSchema),
 				async (c) => {
 					const { entryId } = c.req.valid("param");

@@ -18,7 +18,7 @@ createRoot(document.getElementById("root")!).render(
 			<BrowserRouter>
 				<Routes>
 					<Route path="/" element={<HomePage />} />
-					<Route path="/list" element={<ListPage />} />
+					<Route path="/shopping" element={<ListPage />} />
 					<Route path="/pantry" element={<PantryPage />} />
 					<Route path="/t/:tagId" element={<ScanPage />} />
 					<Route path="/tags/new" element={<NewTagPage />} />
