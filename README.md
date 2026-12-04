@@ -42,7 +42,7 @@ Data only flows down from prod. Nothing is copied up to prod except a restore yo
 
 ## Setting up the VM (once, or on a new box)
 
-1. `sudo apt install age rclone`, then `rclone config` a remote `r2` (S3, provider Cloudflare, a token scoped to the bucket, `no_check_bucket = true`).
+1. `sudo apt install age rclone`, then `rclone config` a remote `r2` (S3, provider Cloudflare, a token scoped to the bucket, `no_check_bucket = true`, and `no_head = true`: R2 can't answer rclone's after-upload check).
 2. **Prod:** clone to `~/vesta`, write `.env` from `.env.example` (prod `COMPOSE_FILE`, the backup lines), `docker compose up -d --build`, then add the cron line from `scripts/backup.sh` with `crontab -e`.
 3. **Dev:** clone to `~/vesta-dev`, write its `.env` (its own Mongo password, prod's `HOUSEHOLD_ID`/`USER_ID`, the dev `COMPOSE_*` lines), `docker compose up -d --build`, then `scripts/restore.sh`.
 4. **Runner:** in `~/actions-runner-vesta`, follow Settings → Actions → Runners → New self-hosted runner, adding `--labels vesta` to `config.sh`. Then `sudo ./svc.sh install $USER && sudo ./svc.sh start`.

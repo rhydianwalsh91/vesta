@@ -39,8 +39,11 @@ recipient=$(dotenv BACKUP_AGE_RECIPIENT)
 ping=$(dotenv HC_PING_URL)
 : "${remote:?BACKUP_REMOTE missing from .env}" "${recipient:?BACKUP_AGE_RECIPIENT missing from .env}" "${ping:?HC_PING_URL missing from .env}"
 
-# Encrypt and upload in one stream: no unencrypted copy is written anywhere but this VM.
-age -r "$recipient" "$out" | rclone rcat "$remote/$(basename "$out").age"
+# Encrypt to a file, then upload it. A file of known size is one plain PUT; streaming it
+# (rclone rcat) makes rclone check the upload with a request R2 doesn't support.
+trap 'rm -f "$out.age"' EXIT
+age -r "$recipient" -o "$out.age" "$out"
+rclone copyto "$out.age" "$remote/$(basename "$out").age"
 echo "$(date -Is) uploaded to $remote"
 
 # Last, so a failure anywhere above means no ping.
