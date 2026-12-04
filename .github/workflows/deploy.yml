@@ -54,7 +54,9 @@ jobs:
             exit 1
           fi
           # Without COMPOSE_FILE in .env, compose falls back to the local compose.yml.
-          if ! docker compose config --services | grep -qx api; then
+          # Not grep -q: it quits at the first match, compose dies writing the next line, and
+          # pipefail reports that as a failure (it failed 16/30 times on prod's 3-service list).
+          if ! docker compose config --services | grep -x api > /dev/null; then
             echo "::error::$PWD/.env must set COMPOSE_FILE"
             exit 1
           fi
