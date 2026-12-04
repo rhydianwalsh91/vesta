@@ -1,0 +1,94 @@
+name: Deploy
+
+# A v*.*.* tag on main deploys prod (~/vesta, https://vesta.rwalsh.uk). A push to main deploys
+# dev (~/vesta-dev, http://192.168.68.161:8090, LAN only).
+#
+# Runs on the VM's own self-hosted runner (label `vesta`), inside the clone docker compose already
+# runs from. No actions/checkout: it would clone into the runner's _work/ folder, which has no
+# .env. Each clone's .env picks its stack (COMPOSE_FILE, COMPOSE_PROJECT_NAME), so the steps are
+# the same for both.
+#
+# The repo is public, so fork PRs must never reach this runner: the repo's fork PR approval policy
+# is "all external contributors". This workflow only runs on pushes, which forks can't make.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  # Run workflow -> "Use workflow from": a tag redeploys or rolls back prod; main redeploys dev.
+  workflow_dispatch:
+
+# One deploy per environment at a time, and never cancel one halfway through `up`.
+concurrency:
+  group: deploy-${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: [self-hosted, vesta]
+    timeout-minutes: 20
+    env:
+      PROD: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ startsWith(github.ref, 'refs/tags/v') && '/home/rwalsh/vesta' || '/home/rwalsh/vesta-dev' }}
+    steps:
+      - name: Check
+        run: |
+          git fetch --force --tags origin main
+          # ^{commit} follows an annotated tag to the commit it points at.
+          sha=$(git rev-parse "$GITHUB_SHA^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$GITHUB_REF_NAME ($sha) is not on main"
+            exit 1
+          fi
+          # Hand edits on the box would otherwise ship without anyone noticing. .env is gitignored.
+          if ! git diff --quiet || ! git diff --cached --quiet; then
+            echo "::error::uncommitted changes in $PWD"
+            git status --short
+            exit 1
+          fi
+          # Without COMPOSE_FILE in .env, compose falls back to the local compose.yml.
+          if ! docker compose config --services | grep -qx api; then
+            echo "::error::$PWD/.env must set COMPOSE_FILE"
+            exit 1
+          fi
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Check out
+        run: git checkout --detach "$SHA"
+
+      - name: Build
+        run: docker compose build
+
+      - name: Back up the database
+        if: env.PROD == 'true'
+        run: |
+          if [ -z "$(docker compose ps -q --status running mongo)" ]; then
+            echo "mongo is not running - first deploy, nothing to back up"
+            exit 0
+          fi
+          scripts/backup.sh "pre-$GITHUB_REF_NAME"
+
+      # --wait returns once the api healthcheck passes, and fails if it doesn't in time.
+      - name: Start the stack
+        run: docker compose up -d --remove-orphans --wait --wait-timeout 120
+
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail=100
+
+      - name: Summary
+        run: |
+          echo "Deployed **$GITHUB_REF_NAME** (\`$SHA\`) to $(docker compose config | sed -n 's/^name: //p')" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prune old images
+        if: always()
+        run: docker image prune -f

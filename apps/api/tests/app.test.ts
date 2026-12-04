@@ -16,27 +16,27 @@ describe("app", () => {
 		expect(await res.json()).toEqual({ ok: true });
 	});
 
-	it("GET /api/list returns an empty array when nothing is on the list", async () => {
-		const res = await createApp(db(), auth).request("/api/list");
+	it("GET /api/shopping returns an empty array when nothing is on the list", async () => {
+		const res = await createApp(db(), auth).request("/api/shopping");
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual([]);
 	});
 
-	it("GET /api/list returns the scanned entries", async () => {
+	it("GET /api/shopping returns the scanned entries", async () => {
 		await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 		await scan(db(), "h1", "abc234", "u1");
 
-		const res = await createApp(db(), auth).request("/api/list");
+		const res = await createApp(db(), auth).request("/api/shopping");
 
 		expect(await res.json()).toMatchObject([{ name: "Olive oil", qty: 1 }]);
 	});
 
-	it("GET /api/list only returns this household's entries", async () => {
+	it("GET /api/shopping only returns this household's entries", async () => {
 		await assignTag(db(), "h2", "abc234", { name: "Olive oil" });
 		await scan(db(), "h2", "abc234", "u2");
 
-		const res = await createApp(db(), auth).request("/api/list");
+		const res = await createApp(db(), auth).request("/api/shopping");
 
 		expect(await res.json()).toEqual([]);
 	});
@@ -150,18 +150,18 @@ describe("app", () => {
 	};
 
 	const patch = (id: string, body: unknown) =>
-		createApp(db(), auth).request(`/api/list/entries/${id}`, {
+		createApp(db(), auth).request(`/api/shopping/entries/${id}`, {
 			method: "PATCH",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),
 		});
 
 	const del = (id: string) =>
-		createApp(db(), auth).request(`/api/list/entries/${id}`, {
+		createApp(db(), auth).request(`/api/shopping/entries/${id}`, {
 			method: "DELETE",
 		});
 
-	it("PATCH /api/list/entries/:id checks off and changes quantity", async () => {
+	it("PATCH /api/shopping/entries/:id checks off and changes quantity", async () => {
 		const id = await seedEntry();
 		const res = await patch(id, { checked: true, qty: 3 });
 
@@ -169,29 +169,29 @@ describe("app", () => {
 		expect(await res.json()).toMatchObject({ id, checked: true, qty: 3 });
 	});
 
-	it("PATCH /api/list/entries/:id returns 404 for an unknown entry", async () => {
+	it("PATCH /api/shopping/entries/:id returns 404 for an unknown entry", async () => {
 		expect((await patch("nope", { checked: true })).status).toBe(404);
 	});
 
-	it("PATCH /api/list/entries/:id rejects an empty or invalid body with 400", async () => {
+	it("PATCH /api/shopping/entries/:id rejects an empty or invalid body with 400", async () => {
 		const id = await seedEntry();
 
 		expect((await patch(id, {})).status).toBe(400);
 		expect((await patch(id, { qty: -1 })).status).toBe(400);
 	});
 
-	it("DELETE /api/list/entries/:id removes the entry", async () => {
+	it("DELETE /api/shopping/entries/:id removes the entry", async () => {
 		const id = await seedEntry();
 		const res = await del(id);
 
 		expect(res.status).toBe(204);
 		const list = await (
-			await createApp(db(), auth).request("/api/list")
+			await createApp(db(), auth).request("/api/shopping")
 		).json();
 		expect(list).toEqual([]);
 	});
 
-	it("DELETE /api/list/entries/:id returns 404 for an unknown entry", async () => {
+	it("DELETE /api/shopping/entries/:id returns 404 for an unknown entry", async () => {
 		expect((await del("nope")).status).toBe(404);
 	});
 
@@ -203,7 +203,7 @@ describe("app", () => {
 		} as unknown as Db;
 		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-		const res = await createApp(brokenDb, auth).request("/api/list");
+		const res = await createApp(brokenDb, auth).request("/api/shopping");
 
 		expect(res.status).toBe(500);
 		expect(await res.json()).toEqual({ error: "Internal error" });

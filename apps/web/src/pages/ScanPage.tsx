@@ -13,7 +13,7 @@ export function ScanPage() {
 			if (!res.ok) throw new Error(`POST /api/scan failed: ${res.status}`);
 			return res.json();
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["list"] }),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
 	});
 
 	// StrictMode runs effects twice in dev. The ref survives that, so it stops
@@ -35,7 +35,7 @@ export function ScanPage() {
 				</p>
 			)}
 			{data && <ScanMessage result={data} />}
-			<Link to="/list">View list</Link>
+			<Link to="/shopping">View list</Link>
 		</>
 	);
 }
@@ -134,14 +134,14 @@ function UndoButton({ scanned }: { scanned: ScannedResult }) {
 			const param = { entryId: scanned.entry.id };
 			const res =
 				scanned.result === "added"
-					? await client.api.list.entries[":entryId"].$delete({ param })
-					: await client.api.list.entries[":entryId"].$patch({
+					? await client.api.shopping.entries[":entryId"].$delete({ param })
+					: await client.api.shopping.entries[":entryId"].$patch({
 							param,
 							json: { qty: scanned.entry.qty - 1 },
 						});
 			if (!res.ok) throw new Error(`Undo failed: ${res.status}`);
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["list"] }),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
 	});
 
 	if (isSuccess) return <p>Undone.</p>;

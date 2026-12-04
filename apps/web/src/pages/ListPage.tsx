@@ -6,8 +6,8 @@ import { client } from "../api";
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
 // treat an error body as the list.
 async function fetchList() {
-	const res = await client.api.list.$get();
-	if (!res.ok) throw new Error(`GET /api/list failed: ${res.status}`);
+	const res = await client.api.shopping.$get();
+	if (!res.ok) throw new Error(`GET /api/shopping failed: ${res.status}`);
 	return res.json();
 }
 
@@ -16,7 +16,7 @@ export function ListPage() {
 		data: entries,
 		isPending,
 		isError,
-	} = useQuery({ queryKey: ["list"], queryFn: fetchList });
+	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
 
 	return (
 		<>
@@ -45,14 +45,14 @@ function ListEntry({ entry }: { entry: ShoppingEntry }) {
 	const queryClient = useQueryClient();
 	const toggle = useMutation({
 		mutationFn: async (checked: boolean) => {
-			const res = await client.api.list.entries[":entryId"].$patch({
+			const res = await client.api.shopping.entries[":entryId"].$patch({
 				param: { entryId: entry.id },
 				json: { checked },
 			});
 			if (!res.ok) throw new Error(`PATCH entry failed: ${res.status}`);
 		},
 		// Returning the refetch keeps isPending true until the new list arrives.
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["list"] }),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
 	});
 
 	return (

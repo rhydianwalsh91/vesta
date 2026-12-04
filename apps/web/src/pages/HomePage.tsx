@@ -6,7 +6,7 @@ export function HomePage() {
 			<h1>Vesta</h1>
 			<nav>
 				<Link to="/pantry">Pantry</Link>
-				<Link to="/list">Shopping list</Link>
+				<Link to="/shopping">Shopping list</Link>
 			</nav>
 		</>
 	);

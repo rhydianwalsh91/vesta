@@ -63,7 +63,7 @@ export function NewTagPage() {
 					Couldn't create a tag.
 				</p>
 			)}
-			<Link to="/list">View list</Link>
+			<Link to="/shopping">View list</Link>
 		</>
 	);
 }

@@ -8,6 +8,7 @@
 	"author": "",
 	"packageManager": "pnpm@12.9.1",
 	"scripts": {
+		"dev": "docker compose up -d --wait mongo && pnpm --parallel --filter @vesta/api --filter @vesta/web dev",
 		"lint": "biome check .",
 		"format": "biome format --write .",
 		"typecheck": "pnpm -r typecheck",
