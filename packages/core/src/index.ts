@@ -16,6 +16,7 @@ export {
 export { assignTag, TagAlreadyAssignedError } from "./pantry/assignTag.js";
 export { createTag } from "./pantry/createTag.js";
 export { getPantry } from "./pantry/list.js";
+export { removePantryItem } from "./pantry/remove.js";
 export { scan } from "./pantry/scan.js";
 export { addToList } from "./shopping/addToList.js";
 export {
