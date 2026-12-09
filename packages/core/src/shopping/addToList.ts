@@ -1,28 +1,37 @@
-import type { ShoppingEntry } from "@vesta/shared";
+import type { EntrySource, ShoppingEntry } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
-import { collections, type PantryItemDoc } from "../db.js";
+import { collections } from "../db.js";
+
+// What goes on the list. A scan brings its pantryItemId; a typed item has none.
+export type NewEntry = {
+	ingredientId: string;
+	name: string;
+	pantryItemId?: string;
+	source: EntrySource;
+};
 
 export async function addToList(
 	db: Db,
 	householdId: string,
-	pantryItem: PantryItemDoc,
+	item: NewEntry,
 	userId: string,
 ): Promise<{ result: "added" | "incremented"; entry: ShoppingEntry }> {
 	const { shoppingLists } = collections(db);
-	const pantryItemId = pantryItem._id.toHexString();
+	const { ingredientId } = item;
 
-	// Already on the list and unchecked? Bump its quantity.
+	// Same ingredient already on the list and unticked? Bump its quantity,
+	// however each one got there (scanned or typed).
 	const list = await shoppingLists.findOneAndUpdate(
 		{
 			householdId,
 			status: "active",
-			entries: { $elemMatch: { pantryItemId, checked: false } },
+			entries: { $elemMatch: { ingredientId, checked: false } },
 		},
 		{ $inc: { "entries.$.qty": 1 } },
 		{ returnDocument: "after" },
 	);
 	const existing = list?.entries.find(
-		(e) => e.pantryItemId === pantryItemId && !e.checked,
+		(e) => e.ingredientId === ingredientId && !e.checked,
 	);
 	if (existing) {
 		return { result: "incremented", entry: existing };
@@ -31,12 +40,13 @@ export async function addToList(
 	// Otherwise add a new entry
 	const entry: ShoppingEntry = {
 		id: new ObjectId().toHexString(),
-		ingredientId: pantryItem.ingredientId,
-		pantryItemId,
-		name: pantryItem.name,
+		ingredientId,
+		// Left out rather than undefined, which Mongo would save as null.
+		...(item.pantryItemId && { pantryItemId: item.pantryItemId }),
+		name: item.name,
 		qty: 1,
 		checked: false,
-		source: { kind: "scan" },
+		source: item.source,
 		addedBy: userId,
 		addedAt: new Date().toISOString(),
 	};

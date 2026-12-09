@@ -1,6 +1,9 @@
+.item {
+	border-bottom: 1px solid var(--border);
+}
+
 /* Full-width rows with 48px tap targets. */
 .row {
-	border-bottom: 1px solid var(--border);
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -14,5 +17,14 @@
 
 .trailing {
 	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	color: var(--muted);
+}
+
+.details {
+	display: grid;
+	gap: 12px;
+	padding-bottom: 12px;
 }

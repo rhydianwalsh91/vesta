@@ -1,6 +1,7 @@
 import type { AssignTagInput, PantryItem } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
 import { collections, type PantryItemDoc } from "../db.js";
+import { findOrCreateIngredient } from "../ingredients.js";
 
 export class TagAlreadyAssignedError extends Error {
 	constructor(tagId: string) {
@@ -18,23 +19,7 @@ export async function assignTag(
 	const existingTag = await c.tags.findOne({ _id: tagId, householdId });
 	if (existingTag?.pantryItemId) throw new TagAlreadyAssignedError(tagId);
 
-	// Reuse an ingredient that matches by name or alias, otherwise create one.
-	let ingredient = await c.ingredients.findOne({
-		householdId,
-		$or: [{ name: input.name }, { aliases: input.name }],
-	});
-	if (!ingredient) {
-		ingredient = {
-			_id: new ObjectId(),
-			householdId,
-			name: input.name,
-			aliases: [],
-			category: "other", // ponytail: no category picker yet
-			baseUnit: "unit",
-			schemaVersion: 1,
-		};
-		await c.ingredients.insertOne(ingredient);
-	}
+	const ingredient = await findOrCreateIngredient(db, householdId, input.name);
 
 	const item: PantryItemDoc = {
 		_id: new ObjectId(),

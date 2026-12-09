@@ -1,13 +1,38 @@
-import type { ShoppingEntry, UpdateEntryInput } from "@vesta/shared";
-import type { Db } from "mongodb";
+import {
+	AISLES,
+	type ListEntry,
+	type ShoppingEntry,
+	type UpdateEntryInput,
+} from "@vesta/shared";
+import { type Db, ObjectId } from "mongodb";
 import { collections } from "../db.js";
+import { findOrCreateIngredient } from "../ingredients.js";
+import { addToList } from "./addToList.js";
 
-export async function getList(db: Db, householdId: string) {
-	const list = await collections(db).shoppingLists.findOne({
-		householdId,
-		status: "active",
-	});
-	return list?.entries ?? [];
+// The list in aisle order, each entry with its aisle attached.
+export async function getList(
+	db: Db,
+	householdId: string,
+): Promise<ListEntry[]> {
+	const c = collections(db);
+	const list = await c.shoppingLists.findOne({ householdId, status: "active" });
+	const entries = list?.entries ?? [];
+
+	// One query for every entry's ingredient, then a Map to look each aisle up.
+	const ingredients = await c.ingredients
+		.find({
+			householdId,
+			_id: { $in: entries.map((e) => new ObjectId(e.ingredientId)) },
+		})
+		.toArray();
+	const aisleOf = new Map(
+		ingredients.map((i) => [i._id.toHexString(), i.category]),
+	);
+
+	// sort() is stable, so items in the same aisle stay in the order they were added.
+	return entries
+		.map((e) => ({ ...e, category: aisleOf.get(e.ingredientId) ?? "other" }))
+		.sort((a, b) => AISLES.indexOf(a.category) - AISLES.indexOf(b.category));
 }
 
 // Returns the updated entry, or null if it doesn't exist.
@@ -27,6 +52,35 @@ export async function updateEntry(
 		{ arrayFilters: [{ "e.id": entryId }], returnDocument: "after" },
 	);
 	return list?.entries.find((e) => e.id === entryId) ?? null;
+}
+
+// Typing an item onto the list. It's saved under the ingredient's own name,
+// so "milk" typed today and "Milk" from last week show the same.
+export async function addManualEntry(
+	db: Db,
+	householdId: string,
+	name: string,
+	userId: string,
+) {
+	const ingredient = await findOrCreateIngredient(db, householdId, name);
+	return addToList(
+		db,
+		householdId,
+		{
+			ingredientId: ingredient._id.toHexString(),
+			name: ingredient.name,
+			source: { kind: "manual" },
+		},
+		userId,
+	);
+}
+
+// Done shopping: drop everything that's ticked.
+export async function clearChecked(db: Db, householdId: string) {
+	await collections(db).shoppingLists.updateOne(
+		{ householdId, status: "active" },
+		{ $pull: { entries: { checked: true } } },
+	);
 }
 
 export async function removeEntry(

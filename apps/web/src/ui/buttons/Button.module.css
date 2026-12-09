@@ -1,0 +1,45 @@
+.button {
+	font: inherit;
+	min-height: 48px;
+	padding: 0 20px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: transparent;
+	color: var(--text);
+	cursor: pointer;
+}
+
+.button[data-variant="primary"] {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+}
+
+/* A fill, not red text: red is unreadable as text on ink in dark mode. */
+.button[data-variant="danger"] {
+	background: var(--danger);
+	border-color: var(--danger);
+	color: var(--on-danger);
+	font-weight: 600;
+}
+
+/* Invisible box, same 48px tap area. Takes its colour from where it sits (muted in a row). */
+.button[data-variant="ghost"] {
+	border-color: transparent;
+	color: inherit;
+}
+
+/* Square, still a 48px tap target. flex: none stops a row squashing it. */
+.button[data-icon="true"] {
+	width: 48px;
+	padding: 0;
+	flex: none;
+	font-size: 20px;
+	line-height: 1;
+}
+
+.button:disabled {
+	opacity: 0.6;
+	cursor: default;
+}

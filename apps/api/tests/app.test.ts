@@ -195,6 +195,96 @@ describe("app", () => {
 		expect((await del("nope")).status).toBe(404);
 	});
 
+	const send = (method: string, path: string, body?: unknown) =>
+		createApp(db(), auth).request(path, {
+			method,
+			headers: { "content-type": "application/json" },
+			body: body === undefined ? undefined : JSON.stringify(body),
+		});
+	const getShopping = async () =>
+		(await createApp(db(), auth).request("/api/shopping")).json();
+
+	it("POST /api/shopping/entries adds a typed item, then bumps it", async () => {
+		const first = await send("POST", "/api/shopping/entries", { name: "Milk" });
+		const again = await send("POST", "/api/shopping/entries", {
+			name: " milk ",
+		});
+
+		expect(first.status).toBe(201);
+		expect(await first.json()).toMatchObject({ result: "added" });
+		expect(await again.json()).toMatchObject({
+			result: "incremented",
+			entry: { name: "Milk", qty: 2 },
+		});
+	});
+
+	it("POST /api/shopping/entries rejects a blank name with 400", async () => {
+		const res = await send("POST", "/api/shopping/entries", { name: "   " });
+
+		expect(res.status).toBe(400);
+	});
+
+	it("DELETE /api/shopping/checked removes only ticked entries", async () => {
+		const id = await seedEntry();
+		await send("POST", "/api/shopping/entries", { name: "Milk" });
+		await patch(id, { checked: true });
+
+		const res = await send("DELETE", "/api/shopping/checked");
+
+		expect(res.status).toBe(204);
+		expect(await getShopping()).toMatchObject([{ name: "Milk" }]);
+	});
+
+	it("PATCH /api/ingredients/:id moves its entries to that aisle", async () => {
+		const added = await (
+			await send("POST", "/api/shopping/entries", { name: "Milk" })
+		).json();
+
+		const res = await send(
+			"PATCH",
+			`/api/ingredients/${added.entry.ingredientId}`,
+			{ category: "dairy" },
+		);
+
+		expect(res.status).toBe(204);
+		expect(await getShopping()).toMatchObject([{ category: "dairy" }]);
+	});
+
+	it("PATCH /api/ingredients/:id returns 404 unknown, 400 for a bad id or aisle", async () => {
+		const unknown = "0123456789abcdef01234567";
+		const ok = { category: "dairy" };
+
+		expect(
+			(await send("PATCH", `/api/ingredients/${unknown}`, ok)).status,
+		).toBe(404);
+		expect((await send("PATCH", "/api/ingredients/nope", ok)).status).toBe(400);
+		expect(
+			(
+				await send("PATCH", `/api/ingredients/${unknown}`, {
+					category: "garden centre",
+				})
+			).status,
+		).toBe(400);
+	});
+
+	it("DELETE /api/pantry/:id deletes the item and frees its tag", async () => {
+		const item = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+
+		const res = await send("DELETE", `/api/pantry/${item.id}`);
+
+		expect(res.status).toBe(204);
+		expect(await (await post("/api/scan/abc234")).json()).toMatchObject({
+			result: "unregistered",
+		});
+	});
+
+	it("DELETE /api/pantry/:id returns 404 unknown, 400 for a bad id", async () => {
+		const unknown = "0123456789abcdef01234567";
+
+		expect((await send("DELETE", `/api/pantry/${unknown}`)).status).toBe(404);
+		expect((await send("DELETE", "/api/pantry/nope")).status).toBe(400);
+	});
+
 	it("returns a generic 500 without leaking details when something throws", async () => {
 		const brokenDb = {
 			collection: () => {

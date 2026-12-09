@@ -1,4 +1,11 @@
-export { type Ingredient, IngredientSchema } from "./schemas/ingredient.js";
+export { AISLES, CATEGORY_LABELS, type Category } from "./aisles.js";
+export {
+	CategorySchema,
+	type Ingredient,
+	IngredientSchema,
+	type UpdateIngredientInput,
+	UpdateIngredientInputSchema,
+} from "./schemas/ingredient.js";
 export {
 	type PantryItem,
 	PantryItemSchema,
@@ -12,8 +19,11 @@ export {
 	ScanResultSchema,
 } from "./schemas/scan.js";
 export {
+	type AddEntryInput,
+	AddEntryInputSchema,
 	type EntrySource,
 	EntrySourceSchema,
+	type ListEntry,
 	type ShoppingEntry,
 	ShoppingEntrySchema,
 	type ShoppingList,

@@ -1,10 +1,28 @@
-export { Alert } from "./Alert";
-export { Button } from "./Button";
-export { CardLink, CardNav } from "./CardLink";
-export { Checkbox } from "./Checkbox";
-export { Field } from "./Field";
-export { Form } from "./Form";
-export { Input } from "./Input";
-export { List } from "./List";
-export { ListRow } from "./ListRow";
-export { Page } from "./Page";
+// Vesta's component library. This file is the table of contents.
+//
+// Rules:
+// - Pages import from "../ui", never from a subfolder, so moving files in here
+//   never touches a page. Add every new component to this file.
+// - A folder says what kind of thing a component is. Each component's
+//   .module.css sits next to it. Colours and spacing tokens live in index.css.
+// - A style only one page uses goes next to that page (pages/X.module.css).
+
+// Buttons
+export { Button } from "./buttons/Button";
+// Feedback: telling you what happened
+export { Alert } from "./feedback/Alert";
+// Forms: the form, its fields, and the controls that go in them
+export { Checkbox } from "./forms/Checkbox";
+export { Field } from "./forms/Field";
+export { Form } from "./forms/Form";
+export { Input } from "./forms/Input";
+export { Select } from "./forms/Select";
+export { Stepper } from "./forms/Stepper";
+// Layout: page structure
+export { Page } from "./layout/Page";
+export { Section } from "./layout/Section";
+// Lists
+export { List } from "./lists/List";
+export { ListRow } from "./lists/ListRow";
+// Navigation: getting between pages
+export { CardLink, CardNav } from "./navigation/CardLink";

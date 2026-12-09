@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Category } from "../aisles.js";
 
 export const EntrySourceSchema = z.object({
 	kind: z.enum(["scan", "recipe", "manual"]),
@@ -35,7 +36,15 @@ export const UpdateEntryInputSchema = z
 		message: "Provide checked or qty",
 	});
 
+// Typing an item onto the list. trim() runs first, so "   " fails min(1).
+export const AddEntryInputSchema = z.object({
+	name: z.string().trim().min(1).max(100),
+});
+
 export type EntrySource = z.infer<typeof EntrySourceSchema>;
 export type ShoppingEntry = z.infer<typeof ShoppingEntrySchema>;
+// An entry as the list shows it: with its ingredient's aisle attached.
+export type ListEntry = ShoppingEntry & { category: Category };
+export type AddEntryInput = z.infer<typeof AddEntryInputSchema>;
 export type ShoppingList = z.infer<typeof ShoppingListSchema>;
 export type UpdateEntryInput = z.infer<typeof UpdateEntryInputSchema>;

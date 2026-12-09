@@ -1,7 +1,7 @@
 import { MongoClient, ObjectId } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach } from "vitest";
-import type { PantryItemDoc } from "../src/db.js";
+import type { NewEntry } from "../src/shopping/addToList.js";
 
 // Call once at the top of a test file: starts an in-memory Mongo and wipes it between tests.
 export function useTestDb() {
@@ -23,11 +23,10 @@ export function useTestDb() {
 	return () => client.db("test");
 }
 
-export const pantryItem = (name: string): PantryItemDoc => ({
-	_id: new ObjectId(),
-	householdId: "h1",
+// A scanned item ready for addToList, with fresh ids.
+export const scanned = (name: string): NewEntry => ({
 	ingredientId: new ObjectId().toHexString(),
+	pantryItemId: new ObjectId().toHexString(),
 	name,
-	status: "in",
-	schemaVersion: 1,
+	source: { kind: "scan" },
 });

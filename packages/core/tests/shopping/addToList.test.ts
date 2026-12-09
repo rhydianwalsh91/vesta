@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { collections } from "../../src/db.js";
 import { addToList } from "../../src/shopping/addToList.js";
-import { pantryItem, useTestDb } from "../helpers.js";
+import { scanned, useTestDb } from "../helpers.js";
 
 const db = useTestDb();
 
 describe("addToList", () => {
 	it("creates the active list and adds an entry on the first scan", async () => {
-		const oil = pantryItem("Olive oil");
+		const oil = scanned("Olive oil");
 		const r = await addToList(db(), "h1", oil, "u1");
 
 		expect(r.result).toBe("added");
@@ -30,7 +30,7 @@ describe("addToList", () => {
 	});
 
 	it("increments the quantity when the same item is scanned again", async () => {
-		const oil = pantryItem("Olive oil");
+		const oil = scanned("Olive oil");
 		await addToList(db(), "h1", oil, "u1");
 		const r = await addToList(db(), "h1", oil, "u1");
 
@@ -43,7 +43,7 @@ describe("addToList", () => {
 	});
 
 	it("adds a fresh entry when the existing one is already checked off", async () => {
-		const oil = pantryItem("Olive oil");
+		const oil = scanned("Olive oil");
 		const first = await addToList(db(), "h1", oil, "u1");
 		await collections(db()).shoppingLists.updateOne(
 			{ householdId: "h1" },
@@ -61,16 +61,49 @@ describe("addToList", () => {
 	});
 
 	it("keeps different items as separate entries", async () => {
-		await addToList(db(), "h1", pantryItem("Olive oil"), "u1");
-		await addToList(db(), "h1", pantryItem("Rice"), "u1");
+		await addToList(db(), "h1", scanned("Olive oil"), "u1");
+		await addToList(db(), "h1", scanned("Rice"), "u1");
 
 		const list = await collections(db()).shoppingLists.findOne();
 		expect(list?.entries.map((e) => e.name)).toEqual(["Olive oil", "Rice"]);
 		expect(list?.entries.every((e) => e.qty === 1)).toBe(true);
 	});
 
+	it("merges a typed item into a scanned one of the same ingredient", async () => {
+		const oil = scanned("Olive oil");
+		await addToList(db(), "h1", oil, "u1");
+		const r = await addToList(
+			db(),
+			"h1",
+			{
+				ingredientId: oil.ingredientId,
+				name: "olive oil",
+				source: { kind: "manual" },
+			},
+			"u1",
+		);
+
+		expect(r.result).toBe("incremented");
+		expect(r.entry.qty).toBe(2);
+		const list = await collections(db()).shoppingLists.findOne();
+		expect(list?.entries).toHaveLength(1);
+	});
+
+	it("saves a typed item without a pantryItemId", async () => {
+		const r = await addToList(
+			db(),
+			"h1",
+			{ ingredientId: "i1", name: "Milk", source: { kind: "manual" } },
+			"u1",
+		);
+
+		expect(r.entry).not.toHaveProperty("pantryItemId");
+		const list = await collections(db()).shoppingLists.findOne();
+		expect(list?.entries[0]).not.toHaveProperty("pantryItemId");
+	});
+
 	it("keeps households separate", async () => {
-		const oil = pantryItem("Olive oil");
+		const oil = scanned("Olive oil");
 		await addToList(db(), "h1", oil, "u1");
 		const r = await addToList(db(), "h2", oil, "u2");
 
