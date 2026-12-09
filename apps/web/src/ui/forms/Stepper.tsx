@@ -1,4 +1,4 @@
-import { Button } from "./Button";
+import { Button } from "../buttons/Button";
 import styles from "./Stepper.module.css";
 
 // − value +. <output> is announced by screen readers when the value changes.
