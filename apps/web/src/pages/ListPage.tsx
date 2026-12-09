@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CATEGORY_LABELS, CategorySchema, type ListEntry } from "@vesta/shared";
+import {
+	AISLES,
+	CATEGORY_LABELS,
+	type Category,
+	type ListEntry,
+} from "@vesta/shared";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
@@ -17,6 +22,7 @@ import {
 	Select,
 	Stepper,
 } from "../ui";
+import styles from "./ListPage.module.css";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
 // treat an error body as the list.
@@ -165,6 +171,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 					× {entry.qty}
 					{entry.unit && ` ${entry.unit}`}
 					<Button
+						variant="ghost"
 						icon
 						aria-label={`Edit ${entry.name}`}
 						aria-expanded={editing}
@@ -178,13 +185,28 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 				(editing || change.isError) && (
 					<>
 						{editing && (
-							<>
-								<Stepper
-									label={`Quantity of ${entry.name}`}
-									value={entry.qty}
-									disabled={change.isPending}
-									onChange={(qty) => patchEntry({ qty })}
-								/>
+							<div className={styles.editor}>
+								<div className={styles.editorRow}>
+									<Stepper
+										label={`Quantity of ${entry.name}`}
+										value={entry.qty}
+										disabled={change.isPending}
+										onChange={(qty) => patchEntry({ qty })}
+									/>
+									<Button
+										variant="danger"
+										disabled={change.isPending}
+										onClick={() =>
+											change.mutate(() =>
+												client.api.shopping.entries[":entryId"].$delete(
+													entryParam,
+												),
+											)
+										}
+									>
+										Remove
+									</Button>
+								</div>
 								{/* Sets the ingredient's aisle, so the row moves (and this panel closes). */}
 								<Field label="Aisle">
 									<Select
@@ -195,33 +217,21 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 												client.api.ingredients[":ingredientId"].$patch({
 													param: { ingredientId: entry.ingredientId },
 													json: {
-														category: CategorySchema.parse(e.target.value),
+														// Only an option we drew can be picked; the API checks it too.
+														category: e.target.value as Category,
 													},
 												}),
 											)
 										}
 									>
-										{CategorySchema.options.map((aisle) => (
+										{AISLES.map((aisle) => (
 											<option key={aisle} value={aisle}>
 												{CATEGORY_LABELS[aisle]}
 											</option>
 										))}
 									</Select>
 								</Field>
-								<Button
-									variant="danger"
-									disabled={change.isPending}
-									onClick={() =>
-										change.mutate(() =>
-											client.api.shopping.entries[":entryId"].$delete(
-												entryParam,
-											),
-										)
-									}
-								>
-									Remove
-								</Button>
-							</>
+							</div>
 						)}
 						{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
 					</>

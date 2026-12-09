@@ -1,40 +1,8 @@
 import { z } from "zod";
+import { AISLES } from "../aisles.js";
 
-// Aisles in the order you walk the shop: the shopping list is sorted by this order.
-// ponytail: fixed in code. Move it into the settings doc (milestone 2) if your shop's layout differs.
-export const CategorySchema = z.enum([
-	"produce",
-	"bakery",
-	"meat",
-	"dairy",
-	"chilled",
-	"frozen",
-	"tins",
-	"dry",
-	"baking",
-	"snacks",
-	"drinks",
-	"household",
-	"other",
-]);
-
-export type Category = z.infer<typeof CategorySchema>;
-
-export const CATEGORY_LABELS: Record<Category, string> = {
-	produce: "Fruit & veg",
-	bakery: "Bakery",
-	meat: "Meat & fish",
-	dairy: "Milk, cheese & eggs",
-	chilled: "Chilled",
-	frozen: "Frozen",
-	tins: "Tins & jars",
-	dry: "Pasta, rice & cereal",
-	baking: "Baking, herbs & spices",
-	snacks: "Snacks & sweets",
-	drinks: "Drinks",
-	household: "Household",
-	other: "Other",
-};
+// Built from the plain list in aisles.ts, so there's one source of truth.
+export const CategorySchema = z.enum(AISLES);
 
 export const IngredientSchema = z.object({
 	id: z.string(),

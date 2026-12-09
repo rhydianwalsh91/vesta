@@ -1,0 +1,15 @@
+/* The edit panel under a row. Indented to line up with the item's name
+   (24px checkbox + 12px gap), so it reads as belonging to that row. */
+.editor {
+	display: grid;
+	gap: 12px;
+	padding-left: 36px;
+}
+
+/* Quantity on the left, Remove on the right. */
+.editorRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}

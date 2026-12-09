@@ -2,7 +2,8 @@ import type { ComponentProps } from "react";
 import styles from "./Button.module.css";
 
 type ButtonProps = ComponentProps<"button"> & {
-	variant?: "default" | "primary" | "danger";
+	// ghost: no border or fill, for quiet buttons inside rows (⋯, ✕).
+	variant?: "default" | "primary" | "danger" | "ghost";
 	// A square button for a symbol (− + ✕). Give it an aria-label: a screen
 	// reader can't tell what "✕" does.
 	icon?: boolean;

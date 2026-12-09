@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Category } from "./ingredient.js";
+import type { Category } from "../aisles.js";
 
 export const EntrySourceSchema = z.object({
 	kind: z.enum(["scan", "recipe", "manual"]),

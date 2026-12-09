@@ -24,6 +24,12 @@
 	font-weight: 600;
 }
 
+/* Invisible box, same 48px tap area. Takes its colour from where it sits (muted in a row). */
+.button[data-variant="ghost"] {
+	border-color: transparent;
+	color: inherit;
+}
+
 /* Square, still a 48px tap target. flex: none stops a row squashing it. */
 .button[data-icon="true"] {
 	width: 48px;

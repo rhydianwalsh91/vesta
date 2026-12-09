@@ -1,6 +1,5 @@
+export { AISLES, CATEGORY_LABELS, type Category } from "./aisles.js";
 export {
-	CATEGORY_LABELS,
-	type Category,
 	CategorySchema,
 	type Ingredient,
 	IngredientSchema,

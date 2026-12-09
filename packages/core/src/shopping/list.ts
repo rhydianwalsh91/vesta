@@ -1,5 +1,5 @@
 import {
-	CategorySchema,
+	AISLES,
 	type ListEntry,
 	type ShoppingEntry,
 	type UpdateEntryInput,
@@ -30,10 +30,9 @@ export async function getList(
 	);
 
 	// sort() is stable, so items in the same aisle stay in the order they were added.
-	const aisles = CategorySchema.options;
 	return entries
 		.map((e) => ({ ...e, category: aisleOf.get(e.ingredientId) ?? "other" }))
-		.sort((a, b) => aisles.indexOf(a.category) - aisles.indexOf(b.category));
+		.sort((a, b) => AISLES.indexOf(a.category) - AISLES.indexOf(b.category));
 }
 
 // Returns the updated entry, or null if it doesn't exist.
