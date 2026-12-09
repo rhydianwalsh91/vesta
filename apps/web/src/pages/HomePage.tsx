@@ -1,13 +1,12 @@
-import { Link } from "react-router";
+import { CardLink, CardNav, Page } from "../ui";
 
 export function HomePage() {
 	return (
-		<>
-			<h1>Vesta</h1>
-			<nav>
-				<Link to="/pantry">Pantry</Link>
-				<Link to="/shopping">Shopping list</Link>
-			</nav>
-		</>
+		<Page title="Vesta">
+			<CardNav>
+				<CardLink to="/pantry">Pantry</CardLink>
+				<CardLink to="/shopping">Shopping list</CardLink>
+			</CardNav>
+		</Page>
 	);
 }

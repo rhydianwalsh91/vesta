@@ -3,6 +3,7 @@ import type { ScanResult } from "@vesta/shared";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { client } from "../api";
+import { Alert, Button, Field, Form, Input, Page } from "../ui";
 
 export function ScanPage() {
 	const { tagId } = useParams();
@@ -26,17 +27,12 @@ export function ScanPage() {
 	}, [tagId, mutate]);
 
 	return (
-		<>
-			<h1>Scan</h1>
+		<Page title="Scan">
 			{isPending && <p>Scanning…</p>}
-			{isError && (
-				<p className="error" role="alert">
-					Couldn't scan this tag.
-				</p>
-			)}
+			{isError && <Alert>Couldn't scan this tag.</Alert>}
 			{data && <ScanMessage result={data} />}
 			<Link to="/shopping">View list</Link>
-		</>
+		</Page>
 	);
 }
 
@@ -87,38 +83,32 @@ function RegisterForm({ tagId }: { tagId: string }) {
 		return <p>Saved {data.name}. Scan it again to add it to the list.</p>;
 
 	return (
-		<form
+		<Form
 			onSubmit={(e) => {
 				e.preventDefault();
 				mutate();
 			}}
 		>
 			<p>New tag. What's this?</p>
-			<label>
-				Name
-				<input
+			<Field label="Name">
+				<Input
 					value={name}
 					onChange={(e) => setName(e.target.value)}
 					required
 				/>
-			</label>
-			<label>
-				Location (optional)
-				<input
+			</Field>
+			<Field label="Location (optional)">
+				<Input
 					value={location}
 					onChange={(e) => setLocation(e.target.value)}
 					placeholder="e.g. cupboard"
 				/>
-			</label>
-			<button type="submit" disabled={isPending}>
+			</Field>
+			<Button type="submit" variant="primary" disabled={isPending}>
 				Save
-			</button>
-			{error && (
-				<p className="error" role="alert">
-					{error.message}
-				</p>
-			)}
-		</form>
+			</Button>
+			{error && <Alert>{error.message}</Alert>}
+		</Form>
 	);
 }
 
@@ -147,14 +137,10 @@ function UndoButton({ scanned }: { scanned: ScannedResult }) {
 	if (isSuccess) return <p>Undone.</p>;
 	return (
 		<>
-			<button type="button" disabled={isPending} onClick={() => mutate()}>
+			<Button disabled={isPending} onClick={() => mutate()}>
 				Undo
-			</button>
-			{isError && (
-				<p className="error" role="alert">
-					Couldn't undo.
-				</p>
-			)}
+			</Button>
+			{isError && <Alert>Couldn't undo.</Alert>}
 		</>
 	);
 }

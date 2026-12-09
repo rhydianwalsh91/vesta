@@ -2,6 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
+import { Alert, Button, Page } from "../ui";
+import styles from "./NewTagPage.module.css";
 
 // iPhone browsers can't write NFC (no Web NFC), so the URL is copied into NFC Tools.
 export function NewTagPage() {
@@ -21,14 +23,12 @@ export function NewTagPage() {
 	});
 
 	return (
-		<>
-			<h1>New tag</h1>
+		<Page title="New tag">
 			{url && (
 				<>
-					<p className="tag-url">{url}</p>
-					<button
-						type="button"
-						className="primary"
+					<p className={styles.tagUrl}>{url}</p>
+					<Button
+						variant="primary"
 						onClick={() =>
 							navigator.clipboard.writeText(url).then(
 								() => setCopied(true),
@@ -37,11 +37,11 @@ export function NewTagPage() {
 						}
 					>
 						{copied ? "Copied" : "Copy"}
-					</button>
+					</Button>
 					{copied === false && (
-						<p className="error" role="alert">
+						<Alert>
 							Couldn't copy. Tap the link above to select it instead.
-						</p>
+						</Alert>
 					)}
 					<p>
 						In NFC Tools: Write, Add a record, URL, paste it, then Write and
@@ -50,20 +50,15 @@ export function NewTagPage() {
 					</p>
 				</>
 			)}
-			<button
-				type="button"
-				className={url ? undefined : "primary"}
+			<Button
+				variant={url ? "default" : "primary"}
 				disabled={isPending}
 				onClick={() => mutate()}
 			>
 				{url ? "Another tag" : "Create tag"}
-			</button>
-			{isError && (
-				<p className="error" role="alert">
-					Couldn't create a tag.
-				</p>
-			)}
+			</Button>
+			{isError && <Alert>Couldn't create a tag.</Alert>}
 			<Link to="/shopping">View list</Link>
-		</>
+		</Page>
 	);
 }
