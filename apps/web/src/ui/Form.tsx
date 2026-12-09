@@ -1,6 +1,10 @@
 import type { ComponentProps } from "react";
 import styles from "./Form.module.css";
 
-export function Form(props: ComponentProps<"form">) {
-	return <form className={styles.form} {...props} />;
+// inline: one row, with the first control taking the spare width (a box and its button).
+export function Form({
+	inline = false,
+	...props
+}: ComponentProps<"form"> & { inline?: boolean }) {
+	return <form className={styles.form} data-inline={inline} {...props} />;
 }

@@ -3,3 +3,7 @@
 	display: grid;
 	gap: 12px;
 }
+
+.form[data-inline="true"] {
+	grid-template-columns: 1fr auto;
+}
