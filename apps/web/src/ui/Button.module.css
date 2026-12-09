@@ -16,6 +16,23 @@
 	font-weight: 600;
 }
 
+/* A fill, not red text: red is unreadable as text on ink in dark mode. */
+.button[data-variant="danger"] {
+	background: var(--danger);
+	border-color: var(--danger);
+	color: var(--on-danger);
+	font-weight: 600;
+}
+
+/* Square, still a 48px tap target. flex: none stops a row squashing it. */
+.button[data-icon="true"] {
+	width: 48px;
+	padding: 0;
+	flex: none;
+	font-size: 20px;
+	line-height: 1;
+}
+
 .button:disabled {
 	opacity: 0.6;
 	cursor: default;

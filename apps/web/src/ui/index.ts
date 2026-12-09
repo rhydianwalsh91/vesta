@@ -8,3 +8,5 @@ export { Input } from "./Input";
 export { List } from "./List";
 export { ListRow } from "./ListRow";
 export { Page } from "./Page";
+export { Select } from "./Select";
+export { Stepper } from "./Stepper";
