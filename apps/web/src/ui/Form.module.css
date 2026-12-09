@@ -1,0 +1,5 @@
+/* Fields, buttons and messages stacked in one column. */
+.form {
+	display: grid;
+	gap: 12px;
+}

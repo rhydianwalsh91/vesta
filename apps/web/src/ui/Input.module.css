@@ -1,0 +1,9 @@
+/* font: inherit keeps it at 16px, which stops iOS zooming in on focus. */
+.input {
+	font: inherit;
+	padding: 12px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--bg);
+	color: var(--text);
+}
