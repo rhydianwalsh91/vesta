@@ -32,6 +32,7 @@ export function ListPage() {
 		isPending,
 		isError,
 	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
+	const ticked = entries?.filter((entry) => entry.checked).length ?? 0;
 
 	return (
 		<Page title="Shopping list">
@@ -40,9 +41,37 @@ export function ListPage() {
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
 			{entries && <Aisles entries={entries} />}
+			{ticked > 0 && <ClearTicked count={ticked} />}
 			<Link to="/tags/new">New tag</Link>
 			<Link to="/">Home</Link>
 		</Page>
+	);
+}
+
+// Done shopping: one tap removes everything ticked, after a quick "are you sure".
+function ClearTicked({ count }: { count: number }) {
+	const queryClient = useQueryClient();
+	const { mutate, isPending, isError } = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.shopping.checked.$delete();
+			if (!res.ok) throw new Error(`Clearing ticked failed: ${res.status}`);
+		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+	});
+	const items = count === 1 ? "1 ticked item" : `${count} ticked items`;
+
+	return (
+		<>
+			<Button
+				disabled={isPending}
+				onClick={() => {
+					if (window.confirm(`Clear ${items} from the list?`)) mutate();
+				}}
+			>
+				Clear ticked ({count})
+			</Button>
+			{isError && <Alert>Couldn't clear the ticked items.</Alert>}
+		</>
 	);
 }
 
