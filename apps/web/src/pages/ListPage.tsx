@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CATEGORY_LABELS, type ListEntry } from "@vesta/shared";
+import { CATEGORY_LABELS, CategorySchema, type ListEntry } from "@vesta/shared";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
@@ -7,12 +7,15 @@ import {
 	Alert,
 	Button,
 	Checkbox,
+	Field,
 	Form,
 	Input,
 	List,
 	ListRow,
 	Page,
 	Section,
+	Select,
+	Stepper,
 } from "../ui";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
@@ -106,17 +109,25 @@ function AddItemForm() {
 
 function EntryRow({ entry }: { entry: ListEntry }) {
 	const queryClient = useQueryClient();
-	const toggle = useMutation({
-		mutationFn: async (checked: boolean) => {
-			const res = await client.api.shopping.entries[":entryId"].$patch({
-				param: { entryId: entry.id },
-				json: { checked },
-			});
-			if (!res.ok) throw new Error(`PATCH entry failed: ${res.status}`);
+	const [editing, setEditing] = useState(false);
+	// One mutation for every change to this row (tick, qty, aisle, remove):
+	// each call hands it the request to send, and they share one error message.
+	const change = useMutation({
+		mutationFn: async (
+			send: () => Promise<{ ok: boolean; status: number }>,
+		) => {
+			const res = await send();
+			if (!res.ok)
+				throw new Error(`Saving ${entry.name} failed: ${res.status}`);
 		},
 		// Returning the refetch keeps isPending true until the new list arrives.
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
 	});
+	const entryParam = { param: { entryId: entry.id } };
+	const patchEntry = (json: { checked?: boolean; qty?: number }) =>
+		change.mutate(() =>
+			client.api.shopping.entries[":entryId"].$patch({ ...entryParam, json }),
+		);
 
 	return (
 		<ListRow
@@ -124,13 +135,74 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 				<>
 					× {entry.qty}
 					{entry.unit && ` ${entry.unit}`}
+					<Button
+						icon
+						aria-label={`Edit ${entry.name}`}
+						aria-expanded={editing}
+						onClick={() => setEditing(!editing)}
+					>
+						⋯
+					</Button>
 				</>
+			}
+			details={
+				(editing || change.isError) && (
+					<>
+						{editing && (
+							<>
+								<Stepper
+									label={`Quantity of ${entry.name}`}
+									value={entry.qty}
+									disabled={change.isPending}
+									onChange={(qty) => patchEntry({ qty })}
+								/>
+								{/* Sets the ingredient's aisle, so the row moves (and this panel closes). */}
+								<Field label="Aisle">
+									<Select
+										value={entry.category}
+										disabled={change.isPending}
+										onChange={(e) =>
+											change.mutate(() =>
+												client.api.ingredients[":ingredientId"].$patch({
+													param: { ingredientId: entry.ingredientId },
+													json: {
+														category: CategorySchema.parse(e.target.value),
+													},
+												}),
+											)
+										}
+									>
+										{CategorySchema.options.map((aisle) => (
+											<option key={aisle} value={aisle}>
+												{CATEGORY_LABELS[aisle]}
+											</option>
+										))}
+									</Select>
+								</Field>
+								<Button
+									variant="danger"
+									disabled={change.isPending}
+									onClick={() =>
+										change.mutate(() =>
+											client.api.shopping.entries[":entryId"].$delete(
+												entryParam,
+											),
+										)
+									}
+								>
+									Remove
+								</Button>
+							</>
+						)}
+						{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
+					</>
+				)
 			}
 		>
 			<Checkbox
 				checked={entry.checked}
-				disabled={toggle.isPending}
-				onChange={(e) => toggle.mutate(e.target.checked)}
+				disabled={change.isPending}
+				onChange={(e) => patchEntry({ checked: e.target.checked })}
 			>
 				{entry.checked ? <s>{entry.name}</s> : entry.name}
 			</Checkbox>
