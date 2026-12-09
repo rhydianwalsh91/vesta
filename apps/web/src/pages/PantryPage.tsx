@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { client } from "../api";
-import { Alert, List, ListRow } from "../ui";
+import { Alert, List, ListRow, Page } from "../ui";
 
 async function fetchPantry() {
 	const res = await client.api.pantry.$get();
@@ -17,8 +17,7 @@ export function PantryPage() {
 	} = useQuery({ queryKey: ["pantry"], queryFn: fetchPantry });
 
 	return (
-		<>
-			<h1>Pantry</h1>
+		<Page title="Pantry">
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the pantry.</Alert>}
 			{items?.length === 0 && (
@@ -35,6 +34,6 @@ export function PantryPage() {
 			)}
 			<Link to="/tags/new">New tag</Link>
 			<Link to="/">Home</Link>
-		</>
+		</Page>
 	);
 }

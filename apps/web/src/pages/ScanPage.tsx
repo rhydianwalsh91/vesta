@@ -3,7 +3,7 @@ import type { ScanResult } from "@vesta/shared";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { client } from "../api";
-import { Alert, Button, Field, Form, Input } from "../ui";
+import { Alert, Button, Field, Form, Input, Page } from "../ui";
 
 export function ScanPage() {
 	const { tagId } = useParams();
@@ -27,13 +27,12 @@ export function ScanPage() {
 	}, [tagId, mutate]);
 
 	return (
-		<>
-			<h1>Scan</h1>
+		<Page title="Scan">
 			{isPending && <p>Scanning…</p>}
 			{isError && <Alert>Couldn't scan this tag.</Alert>}
 			{data && <ScanMessage result={data} />}
 			<Link to="/shopping">View list</Link>
-		</>
+		</Page>
 	);
 }
 

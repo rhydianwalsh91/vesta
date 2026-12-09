@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShoppingEntry } from "@vesta/shared";
 import { Link } from "react-router";
 import { client } from "../api";
-import { Alert, Checkbox, List, ListRow } from "../ui";
+import { Alert, Checkbox, List, ListRow, Page } from "../ui";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
 // treat an error body as the list.
@@ -20,8 +20,7 @@ export function ListPage() {
 	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
 
 	return (
-		<>
-			<h1>Shopping list</h1>
+		<Page title="Shopping list">
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
@@ -34,7 +33,7 @@ export function ListPage() {
 			)}
 			<Link to="/tags/new">New tag</Link>
 			<Link to="/">Home</Link>
-		</>
+		</Page>
 	);
 }
 

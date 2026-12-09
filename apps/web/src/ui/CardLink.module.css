@@ -1,0 +1,18 @@
+.nav {
+	display: grid;
+	gap: 12px;
+}
+
+/* A big card you can't miss with a thumb. */
+.card {
+	display: flex;
+	align-items: center;
+	min-height: 72px;
+	padding: 0 20px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	color: var(--text);
+	font-size: 20px;
+	font-weight: 600;
+	text-decoration: none;
+}
