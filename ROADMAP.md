@@ -89,6 +89,7 @@ weekPlans    { householdId, weekStart: "2026-12-07", days: DayPlan[7] }
 - One doc per week holds the plan and (from 4) its meals: embed what's read together.
 - A **Today** page replaces the current home page: where you are, today's meals, tonight's chores, and later the commute, weather and briefing. This is the hub's front door. Add a bottom nav (Today · Week · Shopping · More) and per-module web folders now (see `future_plans.md` §6).
 - The **Settings** page and `settings` doc start here, with the typical week as their first entry. Every later module adds its own section to them (see "Configurable from the app" above).
+- **Aisles move into shopping settings**: their order and names, plus adding and removing them. Until then they're a fixed list in `packages/shared/src/schemas/ingredient.ts`. Ingredients already store the aisle id, so there's no migration, and a removed aisle falls back to "Other".
 - Split `app.ts` into `apps/api/src/routes/<module>.ts` with this first new module.
 - **Done when:** you fill in next week on a Sunday in under a minute.
 
