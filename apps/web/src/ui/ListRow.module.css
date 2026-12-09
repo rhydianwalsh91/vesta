@@ -1,0 +1,18 @@
+/* Full-width rows with 48px tap targets. */
+.row {
+	border-bottom: 1px solid var(--border);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 48px;
+}
+
+/* A ticked row is done, so it fades back. */
+.row:has(input:checked) {
+	color: var(--muted);
+}
+
+.trailing {
+	margin-left: auto;
+	color: var(--muted);
+}
