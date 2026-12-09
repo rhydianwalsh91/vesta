@@ -1,24 +1,32 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+	addManualEntry,
 	assignTag,
+	clearChecked,
 	createTag,
 	getList,
 	getPantry,
 	removeEntry,
+	removePantryItem,
 	scan,
+	setIngredientCategory,
 	TagAlreadyAssignedError,
 	updateEntry,
 } from "@vesta/core";
 import {
+	AddEntryInputSchema,
 	AssignTagInputSchema,
 	TagIdSchema,
 	UpdateEntryInputSchema,
+	UpdateIngredientInputSchema,
 } from "@vesta/shared";
 import { Hono } from "hono";
 import type { Db } from "mongodb";
 import { z } from "zod";
 
 const EntryParamSchema = z.object({ entryId: z.string().min(1) });
+// A Mongo id: 24 hex characters. Anything else would make new ObjectId() throw (a 500).
+const ObjectIdSchema = z.string().regex(/^[0-9a-f]{24}$/);
 
 export type Auth = { householdId: string; userId: string };
 
@@ -125,6 +133,61 @@ export function createApp(db: Db, auth: Auth) {
 					return removed
 						? c.body(null, 204)
 						: c.json({ error: "Entry not found" }, 404);
+				},
+			)
+
+			// Type an item onto the list. Already there and unticked? Its qty goes up.
+			.post(
+				"/api/shopping/entries",
+				zValidator("json", AddEntryInputSchema),
+				async (c) => {
+					const result = await addManualEntry(
+						db,
+						c.get("householdId"),
+						c.req.valid("json").name,
+						c.get("userId"),
+					);
+					return c.json(result, 201);
+				},
+			)
+
+			// Done shopping: remove everything ticked.
+			.delete("/api/shopping/checked", async (c) => {
+				await clearChecked(db, c.get("householdId"));
+				return c.body(null, 204);
+			})
+
+			// Move an ingredient to another aisle. Every list entry for it moves too.
+			.patch(
+				"/api/ingredients/:ingredientId",
+				zValidator("param", z.object({ ingredientId: ObjectIdSchema })),
+				zValidator("json", UpdateIngredientInputSchema),
+				async (c) => {
+					const found = await setIngredientCategory(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").ingredientId,
+						c.req.valid("json").category,
+					);
+					return found
+						? c.body(null, 204)
+						: c.json({ error: "Ingredient not found" }, 404);
+				},
+			)
+
+			// Delete a pantry item. Its tags ask "What's this?" on the next scan.
+			.delete(
+				"/api/pantry/:itemId",
+				zValidator("param", z.object({ itemId: ObjectIdSchema })),
+				async (c) => {
+					const removed = await removePantryItem(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+					);
+					return removed
+						? c.body(null, 204)
+						: c.json({ error: "Pantry item not found" }, 404);
 				},
 			)
 
