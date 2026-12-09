@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setIngredientCategory } from "../../src/ingredients.js";
 import { addToList } from "../../src/shopping/addToList.js";
 import {
 	addManualEntry,
@@ -70,6 +71,30 @@ describe("list", () => {
 
 		const names = (await getList(db(), "h1")).map((e) => e.name);
 		expect(names).toEqual(["Bread"]);
+	});
+
+	it("returns entries in aisle order with their aisle attached", async () => {
+		const bread = await addManualEntry(db(), "h1", "Bread", "u1");
+		const milk = await addManualEntry(db(), "h1", "Milk", "u1");
+		const apples = await addManualEntry(db(), "h1", "Apples", "u1");
+		await addManualEntry(db(), "h1", "Candles", "u1"); // left in Other
+		await setIngredientCategory(db(), "h1", bread.entry.ingredientId, "bakery");
+		await setIngredientCategory(db(), "h1", milk.entry.ingredientId, "dairy");
+		await setIngredientCategory(
+			db(),
+			"h1",
+			apples.entry.ingredientId,
+			"produce",
+		);
+
+		const list = await getList(db(), "h1");
+
+		expect(list.map((e) => [e.name, e.category])).toEqual([
+			["Apples", "produce"],
+			["Bread", "bakery"],
+			["Milk", "dairy"],
+			["Candles", "other"],
+		]);
 	});
 
 	it("clearing works when there's no list yet", async () => {
