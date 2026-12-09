@@ -20,7 +20,17 @@ export async function scan(
 	});
 	if (!item) throw new Error(`Tag ${tagId} points at a missing pantry item`);
 
-	const { result, entry } = await addToList(db, householdId, item, userId);
+	const { result, entry } = await addToList(
+		db,
+		householdId,
+		{
+			ingredientId: item.ingredientId,
+			name: item.name,
+			pantryItemId: item._id.toHexString(),
+			source: { kind: "scan" },
+		},
+		userId,
+	);
 	await c.events.insertOne({
 		_id: new ObjectId(),
 		householdId,
