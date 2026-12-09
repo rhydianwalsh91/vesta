@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ShoppingEntry } from "@vesta/shared";
+import { CATEGORY_LABELS, type ListEntry } from "@vesta/shared";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
@@ -12,6 +12,7 @@ import {
 	List,
 	ListRow,
 	Page,
+	Section,
 } from "../ui";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
@@ -35,17 +36,26 @@ export function ListPage() {
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
-			{entries && entries.length > 0 && (
-				<List>
-					{entries.map((entry) => (
-						<ListEntry key={entry.id} entry={entry} />
-					))}
-				</List>
-			)}
+			{entries && <Aisles entries={entries} />}
 			<Link to="/tags/new">New tag</Link>
 			<Link to="/">Home</Link>
 		</Page>
 	);
+}
+
+// The API sends the list already in aisle order, so grouping keeps that order:
+// a Map remembers the order its keys were first added.
+function Aisles({ entries }: { entries: ListEntry[] }) {
+	const aisles = Map.groupBy(entries, (entry) => entry.category);
+	return [...aisles].map(([aisle, inAisle]) => (
+		<Section key={aisle} title={CATEGORY_LABELS[aisle]}>
+			<List>
+				{inAisle.map((entry) => (
+					<EntryRow key={entry.id} entry={entry} />
+				))}
+			</List>
+		</Section>
+	));
 }
 
 // Clears as soon as you submit, so you can type the next item while this one
@@ -94,7 +104,7 @@ function AddItemForm() {
 	);
 }
 
-function ListEntry({ entry }: { entry: ShoppingEntry }) {
+function EntryRow({ entry }: { entry: ListEntry }) {
 	const queryClient = useQueryClient();
 	const toggle = useMutation({
 		mutationFn: async (checked: boolean) => {
