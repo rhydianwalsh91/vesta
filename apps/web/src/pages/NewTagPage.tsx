@@ -2,7 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
-import { Alert, Button } from "../ui";
+import { Alert, Button, Page } from "../ui";
+import styles from "./NewTagPage.module.css";
 
 // iPhone browsers can't write NFC (no Web NFC), so the URL is copied into NFC Tools.
 export function NewTagPage() {
@@ -22,11 +23,10 @@ export function NewTagPage() {
 	});
 
 	return (
-		<>
-			<h1>New tag</h1>
+		<Page title="New tag">
 			{url && (
 				<>
-					<p className="tag-url">{url}</p>
+					<p className={styles.tagUrl}>{url}</p>
 					<Button
 						variant="primary"
 						onClick={() =>
@@ -59,6 +59,6 @@ export function NewTagPage() {
 			</Button>
 			{isError && <Alert>Couldn't create a tag.</Alert>}
 			<Link to="/shopping">View list</Link>
-		</>
+		</Page>
 	);
 }
