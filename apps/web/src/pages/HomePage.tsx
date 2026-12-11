@@ -34,6 +34,7 @@ export function HomePage() {
 				>
 					Pantry
 				</CardLink>
+				<CardLink to="/settings">Settings</CardLink>
 			</CardNav>
 		</Page>
 	);
