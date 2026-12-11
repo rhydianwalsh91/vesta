@@ -3,11 +3,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { Layout } from "./Layout";
 import { HomePage } from "./pages/HomePage";
 import { ListPage } from "./pages/ListPage";
-import { NewTagPage } from "./pages/NewTagPage";
 import { PantryPage } from "./pages/PantryPage";
 import { ScanPage } from "./pages/ScanPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { UiPage } from "./pages/UiPage";
 
 // One cache for the whole app; every useQuery reads from it.
@@ -18,12 +19,15 @@ createRoot(document.getElementById("root")!).render(
 		<QueryClientProvider client={queryClient}>
 			<BrowserRouter>
 				<Routes>
-					<Route path="/" element={<HomePage />} />
-					<Route path="/shopping" element={<ListPage />} />
-					<Route path="/pantry" element={<PantryPage />} />
-					<Route path="/t/:tagId" element={<ScanPage />} />
-					<Route path="/tags/new" element={<NewTagPage />} />
-					<Route path="/ui" element={<UiPage />} />
+					{/* A route with no path: wraps every page in the tab bar layout. */}
+					<Route element={<Layout />}>
+						<Route path="/" element={<HomePage />} />
+						<Route path="/shopping" element={<ListPage />} />
+						<Route path="/pantry" element={<PantryPage />} />
+						<Route path="/t/:tagId" element={<ScanPage />} />
+						<Route path="/settings" element={<SettingsPage />} />
+						<Route path="/ui" element={<UiPage />} />
+					</Route>
 				</Routes>
 			</BrowserRouter>
 		</QueryClientProvider>

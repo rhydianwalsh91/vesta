@@ -16,9 +16,8 @@ export async function removePantryItem(
 		// A freed tag is unknown again, so it's no longer earmarked for anything.
 		{ $set: { pantryItemId: null }, $unset: { earmarked: "" } },
 	);
-	const r = await c.pantryItems.deleteOne({
-		_id: new ObjectId(itemId),
-		householdId,
-	});
+	const _id = new ObjectId(itemId);
+	const r = await c.pantryItems.deleteOne({ _id, householdId });
+	await c.photos.deleteOne({ _id, householdId });
 	return r.deletedCount === 1;
 }

@@ -1,5 +1,5 @@
 import type { Ingredient, PantryItem, ShoppingList, Tag } from "@vesta/shared";
-import { type Db, MongoClient, type ObjectId } from "mongodb";
+import { type Binary, type Db, MongoClient, type ObjectId } from "mongodb";
 
 // Override with MongoDb ids for documents.
 export type IngredientDoc = Omit<Ingredient, "id"> & { _id: ObjectId };
@@ -17,6 +17,18 @@ export type EventDoc = {
 	by: string;
 };
 
+// A pantry item's photo, kept apart so listing the pantry never loads the bytes.
+// _id is the pantry item's _id: one photo per item.
+// ponytail: photos live in Mongo (and so in the backups). Move them to R2 (PLAN.md's
+// file storage) if they outgrow a few hundred small JPEGs.
+export type PhotoDoc = {
+	_id: ObjectId;
+	householdId: string;
+	contentType: string;
+	data: Binary;
+	updatedAt: string;
+};
+
 export function collections(db: Db) {
 	return {
 		ingredients: db.collection<IngredientDoc>("ingredients"),
@@ -24,6 +36,7 @@ export function collections(db: Db) {
 		shoppingLists: db.collection<ShoppingListDoc>("shoppingLists"),
 		tags: db.collection<TagDoc>("tags"),
 		events: db.collection<EventDoc>("events"),
+		photos: db.collection<PhotoDoc>("photos"),
 	};
 }
 // Connection function for connecting to the mongo database.

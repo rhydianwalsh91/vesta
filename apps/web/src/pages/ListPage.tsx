@@ -5,18 +5,16 @@ import {
 	type Category,
 	type ListEntry,
 } from "@vesta/shared";
-import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { useState } from "react";
 import { client } from "../api";
 import {
 	Alert,
 	Button,
 	Checkbox,
 	Field,
-	Form,
-	Input,
 	List,
 	ListRow,
+	MoreIcon,
 	Page,
 	Section,
 	Select,
@@ -26,7 +24,7 @@ import styles from "./ListPage.module.css";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
 // treat an error body as the list.
-async function fetchList() {
+export async function fetchList() {
 	const res = await client.api.shopping.$get();
 	if (!res.ok) throw new Error(`GET /api/shopping failed: ${res.status}`);
 	return res.json();
@@ -42,14 +40,11 @@ export function ListPage() {
 
 	return (
 		<Page title="Shopping list">
-			<AddItemForm />
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
 			{entries && <Aisles entries={entries} />}
 			{ticked > 0 && <ClearTicked count={ticked} />}
-			<Link to="/tags/new">New tag</Link>
-			<Link to="/">Home</Link>
 		</Page>
 	);
 }
@@ -96,52 +91,6 @@ function Aisles({ entries }: { entries: ListEntry[] }) {
 	));
 }
 
-// Clears as soon as you submit, so you can type the next item while this one
-// saves. If it fails, the text comes back so you can try again.
-function AddItemForm() {
-	const queryClient = useQueryClient();
-	const [name, setName] = useState("");
-	const input = useRef<HTMLInputElement>(null);
-	const { mutate, isError } = useMutation({
-		mutationFn: async (name: string) => {
-			const res = await client.api.shopping.entries.$post({ json: { name } });
-			if (!res.ok) throw new Error(`POST entry failed: ${res.status}`);
-		},
-		onError: (_error, failedName) => setName(failedName),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
-	});
-
-	return (
-		<>
-			<Form
-				inline
-				onSubmit={(e) => {
-					e.preventDefault();
-					mutate(name);
-					setName("");
-					// Tapping Add moves focus to the button; put it back so the
-					// phone keyboard stays open for the next item.
-					input.current?.focus();
-				}}
-			>
-				<Input
-					ref={input}
-					aria-label="Item to add"
-					placeholder="Add an item"
-					value={name}
-					onChange={(e) => setName(e.target.value)}
-					required
-					maxLength={100}
-				/>
-				<Button type="submit" variant="primary">
-					Add
-				</Button>
-			</Form>
-			{isError && <Alert>Couldn't add that. Try again.</Alert>}
-		</>
-	);
-}
-
 function EntryRow({ entry }: { entry: ListEntry }) {
 	const queryClient = useQueryClient();
 	const [editing, setEditing] = useState(false);
@@ -177,7 +126,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 						aria-expanded={editing}
 						onClick={() => setEditing(!editing)}
 					>
-						⋯
+						<MoreIcon />
 					</Button>
 				</>
 			}
@@ -212,17 +161,18 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 									<Select
 										value={entry.category}
 										disabled={change.isPending}
-										onChange={(e) =>
+										onChange={(e) => {
+											// Read now: the request is sent later, and by then React
+											// has put the old aisle back in the select until the list reloads.
+											// Only an option we drew can be picked; the API checks it too.
+											const category = e.target.value as Category;
 											change.mutate(() =>
 												client.api.ingredients[":ingredientId"].$patch({
 													param: { ingredientId: entry.ingredientId },
-													json: {
-														// Only an option we drew can be picked; the API checks it too.
-														category: e.target.value as Category,
-													},
+													json: { category },
 												}),
-											)
-										}
+											);
+										}}
 									>
 										{AISLES.map((aisle) => (
 											<option key={aisle} value={aisle}>

@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Vesta</title>
+    <!-- The theme picked in Settings (light unless changed), set before the first
+         paint so dark mode doesn't flash white. index.css styles data-theme="dark". -->
+    <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";</script>
   </head>
   <body>
     <div id="root"></div>

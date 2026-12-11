@@ -1,0 +1,59 @@
+/* Pinned to the bottom of the screen, as wide as the page column. */
+.sheet {
+	margin: auto auto 0;
+	width: 100%;
+	max-width: 32rem;
+	max-height: 85svh;
+	box-sizing: border-box;
+	padding: 0;
+	/* An edge you can see in dark mode, where the sheet and page are both ink. */
+	border: 1px solid var(--border);
+	border-bottom: 0;
+	border-radius: 16px 16px 0 0;
+	background: var(--bg);
+	color: var(--text);
+}
+
+.sheet::backdrop {
+	background: rgb(0 0 0 / 0.5);
+}
+
+.sheet[open] {
+	animation: slide-up 0.2s ease-out;
+}
+
+@keyframes slide-up {
+	from {
+		transform: translateY(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sheet[open] {
+		animation: none;
+	}
+}
+
+/* Stop the page behind from scrolling while a sheet is open. */
+:global(body):has(.sheet[open]) {
+	overflow: hidden;
+}
+
+/* The bottom padding keeps the content clear of the iPhone's home indicator. */
+.content {
+	display: grid;
+	gap: 16px;
+	padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.title {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 600;
+}

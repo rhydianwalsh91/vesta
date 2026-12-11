@@ -1,18 +1,27 @@
+import { AISLES } from "@vesta/shared";
 import { useState } from "react";
 import {
+	AisleIcon,
 	Alert,
 	Button,
 	CardLink,
 	CardNav,
 	Checkbox,
+	CloseIcon,
 	Field,
 	Form,
+	HomeIcon,
 	Input,
 	List,
 	ListRow,
+	MoreIcon,
 	Page,
+	PantryIcon,
+	PlusIcon,
 	Section,
 	Select,
+	Sheet,
+	ShoppingIcon,
 	Stepper,
 } from "../ui";
 import styles from "./UiPage.module.css";
@@ -23,6 +32,7 @@ export function UiPage() {
 	const [qty, setQty] = useState(2);
 	const [ticked, setTicked] = useState(true);
 	const [open, setOpen] = useState(false);
+	const [sheetOpen, setSheetOpen] = useState(false);
 
 	return (
 		<Page title="Components">
@@ -42,13 +52,13 @@ export function UiPage() {
 					</div>
 					<div className={styles.row}>
 						<Button icon aria-label="Increase">
-							+
+							<PlusIcon />
 						</Button>
 						<Button variant="ghost" icon aria-label="More">
-							⋯
+							<MoreIcon />
 						</Button>
 						<Button variant="ghost" icon aria-label="Delete">
-							✕
+							<CloseIcon />
 						</Button>
 					</div>
 				</div>
@@ -100,7 +110,7 @@ export function UiPage() {
 									aria-expanded={open}
 									onClick={() => setOpen(!open)}
 								>
-									⋯
+									<MoreIcon />
 								</Button>
 							</>
 						}
@@ -110,16 +120,52 @@ export function UiPage() {
 							checked={ticked}
 							onChange={(e) => setTicked(e.target.checked)}
 						>
-							Checkbox, trailing and details (tap ⋯)
+							Checkbox, trailing and details (tap More)
 						</Checkbox>
 					</ListRow>
 				</List>
 			</Section>
 
+			<Section title="Icons">
+				<div className={styles.row}>
+					<HomeIcon />
+					<PantryIcon />
+					<PlusIcon />
+					<ShoppingIcon />
+					<MoreIcon />
+					<CloseIcon />
+				</div>
+				<p>AisleIcon, one per aisle:</p>
+				<div className={styles.row}>
+					{AISLES.map((aisle) => (
+						<AisleIcon key={aisle} aisle={aisle} />
+					))}
+				</div>
+			</Section>
+
+			<Section title="Overlays">
+				<Button onClick={() => setSheetOpen(true)}>Open a sheet</Button>
+				<Sheet
+					open={sheetOpen}
+					onClose={() => setSheetOpen(false)}
+					title="Sheet"
+				>
+					<p>
+						Close with the close button, Escape, or a tap on the dimmed page.
+					</p>
+				</Sheet>
+			</Section>
+
 			<Section title="Navigation">
+				<p>
+					TabBar, TabLink and TabButton (Add): the bar along the bottom of every
+					page.
+				</p>
 				<CardNav>
 					<CardLink to="/">Home</CardLink>
-					<CardLink to="/shopping">Shopping list</CardLink>
+					<CardLink to="/shopping" detail="3 to buy">
+						Shopping list
+					</CardLink>
 				</CardNav>
 			</Section>
 		</Page>

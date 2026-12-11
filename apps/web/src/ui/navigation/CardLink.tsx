@@ -7,6 +7,16 @@ export function CardNav({ children }: { children: ReactNode }) {
 	return <nav className={styles.nav}>{children}</nav>;
 }
 
-export function CardLink(props: ComponentProps<typeof Link>) {
-	return <Link className={styles.card} {...props} />;
+// detail: a short muted note on the right, like "3 to buy".
+export function CardLink({
+	detail,
+	children,
+	...props
+}: ComponentProps<typeof Link> & { detail?: ReactNode }) {
+	return (
+		<Link className={styles.card} {...props}>
+			{children}
+			{detail && <span className={styles.detail}>{detail}</span>}
+		</Link>
+	);
 }

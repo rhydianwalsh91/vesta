@@ -7,12 +7,15 @@ import {
 	createTag,
 	getList,
 	getPantry,
+	getPantryPhoto,
 	removeEntry,
 	removePantryItem,
 	scan,
 	setIngredientCategory,
+	setPantryPhoto,
 	TagAlreadyAssignedError,
 	updateEntry,
+	updatePantryItem,
 } from "@vesta/core";
 import {
 	AddEntryInputSchema,
@@ -21,14 +24,22 @@ import {
 	tagUrl,
 	UpdateEntryInputSchema,
 	UpdateIngredientInputSchema,
+	UpdatePantryItemInputSchema,
 } from "@vesta/shared";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import type { Db } from "mongodb";
 import { z } from "zod";
 
 const EntryParamSchema = z.object({ entryId: z.string().min(1) });
 // A Mongo id: 24 hex characters. Anything else would make new ObjectId() throw (a 500).
 const ObjectIdSchema = z.string().regex(/^[0-9a-f]{24}$/);
+const ItemParamSchema = z.object({ itemId: ObjectIdSchema });
+// Images a browser shows as an image, never as a page (so no SVG).
+const PhotoHeaderSchema = z.object({
+	"content-type": z.enum(["image/jpeg", "image/png", "image/webp"]),
+});
 
 export type Auth = { householdId: string; userId: string };
 
@@ -190,10 +201,70 @@ export function createApp(db: Db, auth: Auth) {
 				},
 			)
 
+			// Say how much of an item is left, or where it's kept.
+			.patch(
+				"/api/pantry/:itemId",
+				zValidator("param", ItemParamSchema),
+				zValidator("json", UpdatePantryItemInputSchema),
+				async (c) => {
+					const found = await updatePantryItem(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+						c.req.valid("json"),
+					);
+					return found
+						? c.body(null, 204)
+						: c.json({ error: "Pantry item not found" }, 404);
+				},
+			)
+
+			// Set or replace an item's photo: the raw image is the body. The app
+			// shrinks photos to ~200 KB first; the limit stops a full-size one.
+			.put(
+				"/api/pantry/:itemId/photo",
+				zValidator("param", ItemParamSchema),
+				zValidator("header", PhotoHeaderSchema),
+				bodyLimit({ maxSize: 2 * 1024 * 1024 }),
+				async (c) => {
+					const found = await setPantryPhoto(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+						{
+							contentType: c.req.valid("header")["content-type"],
+							data: new Uint8Array(await c.req.arrayBuffer()),
+						},
+					);
+					return found
+						? c.body(null, 204)
+						: c.json({ error: "Pantry item not found" }, 404);
+				},
+			)
+
+			.get(
+				"/api/pantry/:itemId/photo",
+				zValidator("param", ItemParamSchema),
+				async (c) => {
+					const photo = await getPantryPhoto(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+					);
+					if (!photo) return c.json({ error: "No photo" }, 404);
+					// The page asks for ?v=<when it was set>, so a new photo is a new
+					// URL and the cached copy can be kept for good.
+					return c.body(photo.data, 200, {
+						"Content-Type": photo.contentType,
+						"Cache-Control": "private, max-age=31536000, immutable",
+					});
+				},
+			)
+
 			// Delete a pantry item. Its tags ask "What's this?" on the next scan.
 			.delete(
 				"/api/pantry/:itemId",
-				zValidator("param", z.object({ itemId: ObjectIdSchema })),
+				zValidator("param", ItemParamSchema),
 				async (c) => {
 					const removed = await removePantryItem(
 						db,
@@ -207,7 +278,9 @@ export function createApp(db: Db, auth: Auth) {
 			)
 
 			// Anything unexpected: log it, but never leak details to the client.
+			// An HTTPException is an answer a middleware chose (bodyLimit's 413), so send it.
 			.onError((err, c) => {
+				if (err instanceof HTTPException) return err.getResponse();
 				console.error(err);
 				return c.json({ error: "Internal error" }, 500);
 			})

@@ -8,6 +8,16 @@
 //   .module.css sits next to it. Colours and spacing tokens live in index.css.
 // - A style only one page uses goes next to that page (pages/X.module.css).
 
+// Icons: Lucide (lucide.dev), named for what they mean here. They take the
+// text colour and hide from screen readers, so an icon-only button needs an aria-label.
+export {
+	Archive as PantryIcon,
+	Ellipsis as MoreIcon,
+	House as HomeIcon,
+	Plus as PlusIcon,
+	ShoppingCart as ShoppingIcon,
+	X as CloseIcon,
+} from "lucide-react";
 // Buttons
 export { Button } from "./buttons/Button";
 // Feedback: telling you what happened
@@ -19,6 +29,7 @@ export { Form } from "./forms/Form";
 export { Input } from "./forms/Input";
 export { Select } from "./forms/Select";
 export { Stepper } from "./forms/Stepper";
+export { AisleIcon } from "./icons/AisleIcon";
 // Layout: page structure
 export { Page } from "./layout/Page";
 export { Section } from "./layout/Section";
@@ -27,3 +38,6 @@ export { List } from "./lists/List";
 export { ListRow } from "./lists/ListRow";
 // Navigation: getting between pages
 export { CardLink, CardNav } from "./navigation/CardLink";
+export { TabBar, TabButton, TabLink } from "./navigation/TabBar";
+// Overlays: things that open over the page
+export { Sheet } from "./overlays/Sheet";

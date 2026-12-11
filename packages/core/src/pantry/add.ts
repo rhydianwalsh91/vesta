@@ -1,4 +1,4 @@
-import type { PantryEntry, PantryItemInput } from "@vesta/shared";
+import type { PantryItem, PantryItemInput } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
 import { collections, type PantryItemDoc } from "../db.js";
 import { findOrCreateIngredient } from "../ingredients.js";
@@ -31,7 +31,7 @@ export async function addPantryItem(
 	db: Db,
 	householdId: string,
 	input: PantryItemInput,
-): Promise<PantryEntry> {
+): Promise<PantryItem & { earmarkedTagId: string }> {
 	const { _id, ...rest } = await insertPantryItem(db, householdId, input);
 	const id = _id.toHexString();
 	const earmarkedTagId = await createTag(db, householdId, id);

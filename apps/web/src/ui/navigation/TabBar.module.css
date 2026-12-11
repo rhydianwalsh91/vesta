@@ -1,0 +1,49 @@
+/* Fixed along the bottom, full width. The padding keeps the tabs clear of the
+   iPhone's home indicator (needs viewport-fit=cover in index.html). #root in
+   index.css leaves room for the bar's 56px so it never covers the page. */
+.bar {
+	position: fixed;
+	inset: auto 0 0;
+	display: flex;
+	justify-content: center;
+	padding-bottom: env(safe-area-inset-bottom);
+	background: var(--bg);
+	border-top: 1px solid var(--border);
+}
+
+/* Icon over a small label. Each tab is a big, equal share of the bar. */
+.tab {
+	flex: 1;
+	max-width: 8rem;
+	min-height: 56px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	/* inherit, not just the family: a <button> has its own line-height too. */
+	font: inherit;
+	font-size: 12px;
+	color: var(--muted);
+	text-decoration: none;
+	/* TabButton is a <button>: drop its default box. */
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+}
+
+/* Side padding only, so the label lines up with the other tabs'. */
+.action svg {
+	box-sizing: content-box;
+	padding: 0 14px;
+	border-radius: 10px;
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+/* The page you're on: full-strength colour, and bold. */
+.tab[aria-current="page"] {
+	color: var(--text);
+	font-weight: 600;
+}
