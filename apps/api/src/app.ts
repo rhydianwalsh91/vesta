@@ -13,9 +13,9 @@ import {
 	scan,
 	setIngredientCategory,
 	setPantryPhoto,
-	setPantryStatus,
 	TagAlreadyAssignedError,
 	updateEntry,
+	updatePantryItem,
 } from "@vesta/core";
 import {
 	AddEntryInputSchema,
@@ -201,17 +201,17 @@ export function createApp(db: Db, auth: Auth) {
 				},
 			)
 
-			// Say how much of an item is left.
+			// Say how much of an item is left, or where it's kept.
 			.patch(
 				"/api/pantry/:itemId",
 				zValidator("param", ItemParamSchema),
 				zValidator("json", UpdatePantryItemInputSchema),
 				async (c) => {
-					const found = await setPantryStatus(
+					const found = await updatePantryItem(
 						db,
 						c.get("householdId"),
 						c.req.valid("param").itemId,
-						c.req.valid("json").status,
+						c.req.valid("json"),
 					);
 					return found
 						? c.body(null, 204)

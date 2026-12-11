@@ -305,6 +305,19 @@ describe("app", () => {
 		expect((await send("DELETE", "/api/pantry/nope")).status).toBe(400);
 	});
 
+	it("PATCH /api/pantry/:id sets where it's kept, and refuses an empty body", async () => {
+		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+
+		expect(
+			(await send("PATCH", `/api/pantry/${id}`, { location: " Shelf " }))
+				.status,
+		).toBe(204);
+		expect(
+			await (await createApp(db(), auth).request("/api/pantry")).json(),
+		).toMatchObject([{ location: "Shelf" }]);
+		expect((await send("PATCH", `/api/pantry/${id}`, {})).status).toBe(400);
+	});
+
 	it("PATCH /api/pantry/:id sets how much is left", async () => {
 		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
 		const other = "0".repeat(24);

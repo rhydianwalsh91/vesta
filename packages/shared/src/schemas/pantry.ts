@@ -19,10 +19,15 @@ export const PantryItemInputSchema = z.object({
 	location: z.string().trim().min(1).optional(),
 });
 
-// How much is left, picked on the pantry page.
-export const UpdatePantryItemInputSchema = z.object({
-	status: PantryStatusSchema,
-});
+// Edited in a pantry item's sheet: how much is left, where it's kept ("" clears it).
+export const UpdatePantryItemInputSchema = z
+	.object({
+		status: PantryStatusSchema.optional(),
+		location: z.string().trim().max(100).optional(),
+	})
+	.refine((v) => v.status !== undefined || v.location !== undefined, {
+		message: "Provide status or location",
+	});
 
 export type PantryStatus = z.infer<typeof PantryStatusSchema>;
 export type PantryItem = z.infer<typeof PantryItemSchema>;

@@ -14,6 +14,7 @@ import {
 	Alert,
 	Button,
 	Field,
+	Input,
 	List,
 	ListRow,
 	Page,
@@ -186,13 +187,28 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						dateStyle: "long",
 					})}
 				</dd>
-				{item.location && (
-					<>
-						<dt>Where</dt>
-						<dd>{item.location}</dd>
-					</>
-				)}
 			</dl>
+
+			{/* Saves when you leave the box (Done on a phone, or Enter). Empty clears it. */}
+			<Field label="Where it's kept">
+				<Input
+					defaultValue={item.location ?? ""}
+					placeholder="e.g. Cupboard"
+					enterKeyHint="done"
+					disabled={change.isPending}
+					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+					onBlur={(e) => {
+						const location = e.target.value.trim();
+						if (location !== (item.location ?? ""))
+							change.mutate(() =>
+								client.api.pantry[":itemId"].$patch({
+									...itemParam,
+									json: { location },
+								}),
+							);
+					}}
+				/>
+			</Field>
 
 			<Field label="How much is left">
 				<Select

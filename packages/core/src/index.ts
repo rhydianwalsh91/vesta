@@ -21,7 +21,7 @@ export { getPantry } from "./pantry/list.js";
 export { getPantryPhoto, setPantryPhoto } from "./pantry/photo.js";
 export { removePantryItem } from "./pantry/remove.js";
 export { scan } from "./pantry/scan.js";
-export { setPantryStatus } from "./pantry/status.js";
+export { updatePantryItem } from "./pantry/update.js";
 export { addToList } from "./shopping/addToList.js";
 export {
 	addManualEntry,

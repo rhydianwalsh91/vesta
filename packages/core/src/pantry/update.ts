@@ -1,18 +1,23 @@
-import type { PantryStatus } from "@vesta/shared";
+import type { UpdatePantryItemInput } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
 import { collections } from "../db.js";
 
-// How much is left: plenty ("in"), low or out. Returns false when the item
-// isn't in this household.
-export async function setPantryStatus(
+// Changes how much is left and/or where it's kept. An empty location is
+// removed, the way an item added without one has none. Returns false when
+// the item isn't in this household.
+export async function updatePantryItem(
 	db: Db,
 	householdId: string,
 	itemId: string,
-	status: PantryStatus,
+	{ status, location }: UpdatePantryItemInput,
 ): Promise<boolean> {
 	const r = await collections(db).pantryItems.updateOne(
 		{ _id: new ObjectId(itemId), householdId },
-		{ $set: { status } },
+		{
+			// Mongo 5+ accepts an empty $set, so a location-only clear is fine.
+			$set: { ...(status && { status }), ...(location && { location }) },
+			...(location === "" && { $unset: { location: "" as const } }),
+		},
 	);
 	return r.matchedCount === 1;
 }

@@ -5,7 +5,7 @@ import { assignTag } from "../../src/pantry/assignTag.js";
 import { getPantry } from "../../src/pantry/list.js";
 import { getPantryPhoto, setPantryPhoto } from "../../src/pantry/photo.js";
 import { removePantryItem } from "../../src/pantry/remove.js";
-import { setPantryStatus } from "../../src/pantry/status.js";
+import { updatePantryItem } from "../../src/pantry/update.js";
 import { useTestDb } from "../helpers.js";
 
 const db = useTestDb();
@@ -14,13 +14,29 @@ const jpeg = (...bytes: number[]) => ({
 	data: new Uint8Array(bytes),
 });
 
-describe("setPantryStatus", () => {
+describe("updatePantryItem", () => {
 	it("sets how much is left, only in the item's own household", async () => {
 		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 
-		expect(await setPantryStatus(db(), "h2", oil.id, "out")).toBe(false);
-		expect(await setPantryStatus(db(), "h1", oil.id, "low")).toBe(true);
+		expect(await updatePantryItem(db(), "h2", oil.id, { status: "out" })).toBe(
+			false,
+		);
+		expect(await updatePantryItem(db(), "h1", oil.id, { status: "low" })).toBe(
+			true,
+		);
 		expect(await getPantry(db(), "h1")).toMatchObject([{ status: "low" }]);
+	});
+
+	it("moves an item, and an empty location clears it", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+
+		await updatePantryItem(db(), "h1", oil.id, { location: "Cupboard" });
+		expect(await getPantry(db(), "h1")).toMatchObject([
+			{ location: "Cupboard", status: "in" },
+		]);
+
+		await updatePantryItem(db(), "h1", oil.id, { location: "" });
+		expect((await getPantry(db(), "h1"))[0]).not.toHaveProperty("location");
 	});
 });
 
