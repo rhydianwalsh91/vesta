@@ -20,6 +20,7 @@ export { Input } from "./forms/Input";
 export { Select } from "./forms/Select";
 export { Stepper } from "./forms/Stepper";
 // Icons: line drawings in the text colour
+export { AisleIcon } from "./icons/AisleIcon";
 export { HomeIcon, PantryIcon, PlusIcon, ShoppingIcon } from "./icons/icons";
 // Layout: page structure
 export { Page } from "./layout/Page";

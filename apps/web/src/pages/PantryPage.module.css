@@ -1,0 +1,71 @@
+/* A whole row you can tap: icon, name, then what's left and where, on the right. */
+.open {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 56px;
+	padding: 8px 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.name {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Fills, not coloured text, so they read in light and dark mode. */
+.left {
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.left[data-status="low"] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.left[data-status="out"] {
+	background: var(--danger);
+	color: var(--on-danger);
+}
+
+.location {
+	color: var(--muted);
+}
+
+.details {
+	display: grid;
+	gap: 16px;
+}
+
+/* The whole photo, never cropped, and short enough to leave the rest in view. */
+.photo {
+	justify-self: center;
+	max-width: 100%;
+	max-height: 40svh;
+	border-radius: 12px;
+}
+
+/* Label on the left, value on the right. */
+.facts {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 4px 16px;
+	margin: 0;
+}
+
+.facts dt {
+	color: var(--muted);
+}
+
+.facts dd {
+	margin: 0;
+}

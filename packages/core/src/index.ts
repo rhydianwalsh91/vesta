@@ -6,6 +6,7 @@ export {
 	ensureIndexes,
 	type IngredientDoc,
 	type PantryItemDoc,
+	type PhotoDoc,
 	type ShoppingListDoc,
 	type TagDoc,
 } from "./db.js";
@@ -17,8 +18,10 @@ export { addPantryItem } from "./pantry/add.js";
 export { assignTag, TagAlreadyAssignedError } from "./pantry/assignTag.js";
 export { createTag } from "./pantry/createTag.js";
 export { getPantry } from "./pantry/list.js";
+export { getPantryPhoto, setPantryPhoto } from "./pantry/photo.js";
 export { removePantryItem } from "./pantry/remove.js";
 export { scan } from "./pantry/scan.js";
+export { setPantryStatus } from "./pantry/status.js";
 export { addToList } from "./shopping/addToList.js";
 export {
 	addManualEntry,

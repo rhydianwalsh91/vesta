@@ -1,0 +1,11 @@
+/* A rounded square, tinted mint. flex: none stops a row squashing it. */
+.tile {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--mint) 25%, var(--bg));
+	color: var(--text);
+}

@@ -1,0 +1,55 @@
+import { ObjectId } from "mongodb";
+import { describe, expect, it } from "vitest";
+import { collections } from "../../src/db.js";
+import { assignTag } from "../../src/pantry/assignTag.js";
+import { getPantry } from "../../src/pantry/list.js";
+import { getPantryPhoto, setPantryPhoto } from "../../src/pantry/photo.js";
+import { removePantryItem } from "../../src/pantry/remove.js";
+import { setPantryStatus } from "../../src/pantry/status.js";
+import { useTestDb } from "../helpers.js";
+
+const db = useTestDb();
+const jpeg = (...bytes: number[]) => ({
+	contentType: "image/jpeg",
+	data: new Uint8Array(bytes),
+});
+
+describe("setPantryStatus", () => {
+	it("sets how much is left, only in the item's own household", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+
+		expect(await setPantryStatus(db(), "h2", oil.id, "out")).toBe(false);
+		expect(await setPantryStatus(db(), "h1", oil.id, "low")).toBe(true);
+		expect(await getPantry(db(), "h1")).toMatchObject([{ status: "low" }]);
+	});
+});
+
+describe("pantry photos", () => {
+	it("saves, replaces and reads back a photo", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+
+		await setPantryPhoto(db(), "h1", oil.id, jpeg(1, 2));
+		expect(await setPantryPhoto(db(), "h1", oil.id, jpeg(3, 4, 5))).toBe(true);
+
+		expect(await getPantryPhoto(db(), "h1", oil.id)).toEqual(jpeg(3, 4, 5));
+		expect(await getPantryPhoto(db(), "h2", oil.id)).toBeNull();
+	});
+
+	it("saves nothing for an item that isn't in the household", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+		const nobody = new ObjectId().toHexString();
+
+		expect(await setPantryPhoto(db(), "h2", oil.id, jpeg(1))).toBe(false);
+		expect(await setPantryPhoto(db(), "h1", nobody, jpeg(1))).toBe(false);
+		expect(await collections(db()).photos.countDocuments()).toBe(0);
+	});
+
+	it("goes when its item is deleted", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+		await setPantryPhoto(db(), "h1", oil.id, jpeg(1));
+
+		await removePantryItem(db(), "h1", oil.id);
+
+		expect(await collections(db()).photos.countDocuments()).toBe(0);
+	});
+});

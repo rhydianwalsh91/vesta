@@ -14,6 +14,8 @@ export {
 	PantryItemSchema,
 	type PantryStatus,
 	PantryStatusSchema,
+	type UpdatePantryItemInput,
+	UpdatePantryItemInputSchema,
 } from "./schemas/pantry.js";
 export { type ScanResult, ScanResultSchema } from "./schemas/scan.js";
 export {

@@ -1,5 +1,7 @@
+import { AISLES } from "@vesta/shared";
 import { useState } from "react";
 import {
+	AisleIcon,
 	Alert,
 	Button,
 	CardLink,
@@ -128,6 +130,12 @@ export function UiPage() {
 					<PantryIcon />
 					<PlusIcon />
 					<ShoppingIcon />
+				</div>
+				<p>AisleIcon, one per aisle:</p>
+				<div className={styles.row}>
+					{AISLES.map((aisle) => (
+						<AisleIcon key={aisle} aisle={aisle} />
+					))}
 				</div>
 			</Section>
 

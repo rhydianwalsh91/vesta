@@ -305,6 +305,62 @@ describe("app", () => {
 		expect((await send("DELETE", "/api/pantry/nope")).status).toBe(400);
 	});
 
+	it("PATCH /api/pantry/:id sets how much is left", async () => {
+		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+		const other = "0".repeat(24);
+
+		expect(
+			(await send("PATCH", `/api/pantry/${id}`, { status: "low" })).status,
+		).toBe(204);
+		expect(
+			await (await createApp(db(), auth).request("/api/pantry")).json(),
+		).toMatchObject([{ status: "low" }]);
+		expect(
+			(await send("PATCH", `/api/pantry/${other}`, { status: "low" })).status,
+		).toBe(404);
+		expect(
+			(await send("PATCH", `/api/pantry/${id}`, { status: "half" })).status,
+		).toBe(400);
+	});
+
+	const putPhoto = (id: string, type: string, body: BodyInit) =>
+		createApp(db(), auth).request(`/api/pantry/${id}/photo`, {
+			method: "PUT",
+			headers: { "content-type": type },
+			body,
+		});
+
+	it("PUT then GET /api/pantry/:id/photo stores and serves the image", async () => {
+		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+		const path = `/api/pantry/${id}/photo`;
+
+		expect((await createApp(db(), auth).request(path)).status).toBe(404);
+		expect(
+			(await putPhoto(id, "image/jpeg", new Uint8Array([1, 2, 3]))).status,
+		).toBe(204);
+
+		const res = await createApp(db(), auth).request(path);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toBe("image/jpeg");
+		expect(new Uint8Array(await res.arrayBuffer())).toEqual(
+			new Uint8Array([1, 2, 3]),
+		);
+	});
+
+	it("PUT /api/pantry/:id/photo refuses non-images, big files and unknown items", async () => {
+		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+
+		expect((await putPhoto(id, "image/svg+xml", "<svg/>")).status).toBe(400);
+		expect(
+			(await putPhoto(id, "image/jpeg", new Uint8Array(3 * 1024 * 1024)))
+				.status,
+		).toBe(413);
+		expect(
+			(await putPhoto("0".repeat(24), "image/jpeg", new Uint8Array([1])))
+				.status,
+		).toBe(404);
+	});
+
 	it("returns a generic 500 without leaking details when something throws", async () => {
 		const brokenDb = {
 			collection: () => {

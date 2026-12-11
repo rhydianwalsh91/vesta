@@ -19,7 +19,7 @@ describe("addPantryItem", () => {
 
 		expect(item).toMatchObject({ name: "Olive oil", location: "Cupboard" });
 		expect(item.earmarkedTagId).toMatch(/^[a-z0-9]{6}$/);
-		expect(await getPantry(db(), "h1")).toEqual([item]);
+		expect(await getPantry(db(), "h1")).toMatchObject([item]);
 	});
 
 	it("first scan sets the tag up without adding to the list; the next one adds", async () => {

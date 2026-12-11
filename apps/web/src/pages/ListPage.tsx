@@ -160,17 +160,18 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 									<Select
 										value={entry.category}
 										disabled={change.isPending}
-										onChange={(e) =>
+										onChange={(e) => {
+											// Read now: the request is sent later, and by then React
+											// has put the old aisle back in the select until the list reloads.
+											// Only an option we drew can be picked; the API checks it too.
+											const category = e.target.value as Category;
 											change.mutate(() =>
 												client.api.ingredients[":ingredientId"].$patch({
 													param: { ingredientId: entry.ingredientId },
-													json: {
-														// Only an option we drew can be picked; the API checks it too.
-														category: e.target.value as Category,
-													},
+													json: { category },
 												}),
-											)
-										}
+											);
+										}}
 									>
 										{AISLES.map((aisle) => (
 											<option key={aisle} value={aisle}>
