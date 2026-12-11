@@ -14,6 +14,7 @@ import {
 	Field,
 	List,
 	ListRow,
+	MoreIcon,
 	Page,
 	Section,
 	Select,
@@ -125,7 +126,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 						aria-expanded={editing}
 						onClick={() => setEditing(!editing)}
 					>
-						⋯
+						<MoreIcon />
 					</Button>
 				</>
 			}

@@ -1,0 +1,21 @@
+/* A grid, so the select still stretches to the width of its field. */
+.wrap {
+	position: relative;
+	display: grid;
+}
+
+/* Room on the right for the chevron. */
+.select {
+	appearance: none;
+	padding-right: 44px;
+}
+
+/* 12px in from the border, like the text on the left. Taps go through to the select. */
+.chevron {
+	position: absolute;
+	right: 12px;
+	top: 50%;
+	translate: 0 -50%;
+	pointer-events: none;
+	color: var(--muted);
+}

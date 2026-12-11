@@ -2,10 +2,10 @@ import type { ComponentProps } from "react";
 import styles from "./Button.module.css";
 
 type ButtonProps = ComponentProps<"button"> & {
-	// ghost: no border or fill, for quiet buttons inside rows (⋯, ✕).
+	// ghost: no border or fill, for quiet buttons inside rows (more, close).
 	variant?: "default" | "primary" | "danger" | "ghost";
-	// A square button for a symbol (− + ✕). Give it an aria-label: a screen
-	// reader can't tell what "✕" does.
+	// A square button for an icon. Give it an aria-label: icons are hidden
+	// from screen readers, so otherwise the button has no name.
 	icon?: boolean;
 };
 

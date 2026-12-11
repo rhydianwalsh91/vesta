@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "../buttons/Button";
 import styles from "./Sheet.module.css";
@@ -21,7 +22,7 @@ export function Sheet({
 		if (!d) return;
 		if (open && !d.open) {
 			d.showModal();
-			// Ready to type: the dialog would otherwise focus the ✕ button.
+			// Ready to type: the dialog would otherwise focus the close button.
 			d.querySelector("input")?.focus();
 		}
 		if (!open && d.open) d.close();
@@ -41,7 +42,7 @@ export function Sheet({
 				<div className={styles.header}>
 					<h2 className={styles.title}>{title}</h2>
 					<Button variant="ghost" icon aria-label="Close" onClick={onClose}>
-						✕
+						<X />
 					</Button>
 				</div>
 				{children}

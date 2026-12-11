@@ -7,12 +7,14 @@ import {
 	CardLink,
 	CardNav,
 	Checkbox,
+	CloseIcon,
 	Field,
 	Form,
 	HomeIcon,
 	Input,
 	List,
 	ListRow,
+	MoreIcon,
 	Page,
 	PantryIcon,
 	PlusIcon,
@@ -50,13 +52,13 @@ export function UiPage() {
 					</div>
 					<div className={styles.row}>
 						<Button icon aria-label="Increase">
-							+
+							<PlusIcon />
 						</Button>
 						<Button variant="ghost" icon aria-label="More">
-							⋯
+							<MoreIcon />
 						</Button>
 						<Button variant="ghost" icon aria-label="Delete">
-							✕
+							<CloseIcon />
 						</Button>
 					</div>
 				</div>
@@ -108,7 +110,7 @@ export function UiPage() {
 									aria-expanded={open}
 									onClick={() => setOpen(!open)}
 								>
-									⋯
+									<MoreIcon />
 								</Button>
 							</>
 						}
@@ -118,7 +120,7 @@ export function UiPage() {
 							checked={ticked}
 							onChange={(e) => setTicked(e.target.checked)}
 						>
-							Checkbox, trailing and details (tap ⋯)
+							Checkbox, trailing and details (tap More)
 						</Checkbox>
 					</ListRow>
 				</List>
@@ -130,6 +132,8 @@ export function UiPage() {
 					<PantryIcon />
 					<PlusIcon />
 					<ShoppingIcon />
+					<MoreIcon />
+					<CloseIcon />
 				</div>
 				<p>AisleIcon, one per aisle:</p>
 				<div className={styles.row}>
@@ -146,7 +150,9 @@ export function UiPage() {
 					onClose={() => setSheetOpen(false)}
 					title="Sheet"
 				>
-					<p>Close with ✕, Escape, or a tap on the dimmed page.</p>
+					<p>
+						Close with the close button, Escape, or a tap on the dimmed page.
+					</p>
 				</Sheet>
 			</Section>
 

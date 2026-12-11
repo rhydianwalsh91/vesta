@@ -1,3 +1,4 @@
+import { Minus, Plus } from "lucide-react";
 import { Button } from "../buttons/Button";
 import styles from "./Stepper.module.css";
 
@@ -23,7 +24,7 @@ export function Stepper({
 				disabled={disabled || value <= min}
 				onClick={() => onChange(value - 1)}
 			>
-				−
+				<Minus />
 			</Button>
 			<output className={styles.value}>{value}</output>
 			<Button
@@ -32,7 +33,7 @@ export function Stepper({
 				disabled={disabled}
 				onClick={() => onChange(value + 1)}
 			>
-				+
+				<Plus />
 			</Button>
 		</fieldset>
 	);

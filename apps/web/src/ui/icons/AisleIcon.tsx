@@ -17,8 +17,7 @@ import {
 } from "lucide-react";
 import styles from "./AisleIcon.module.css";
 
-// One Lucide icon per aisle (lucide.dev). They're drawn on the same 24px grid
-// with the same 2px round stroke as icons.tsx, so the two sets match.
+// One Lucide icon per aisle (lucide.dev).
 const ICONS: Record<Category, LucideIcon> = {
 	produce: Carrot,
 	bakery: Croissant,
