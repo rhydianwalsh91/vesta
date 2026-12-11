@@ -29,6 +29,9 @@ export function Layout() {
 				<TabLink to="/pantry" icon={<PantryIcon />}>
 					Pantry
 				</TabLink>
+				<TabLink to="/shopping" icon={<ShoppingIcon />}>
+					Shopping
+				</TabLink>
 				<TabButton
 					icon={<PlusIcon />}
 					onClick={() =>
@@ -37,9 +40,6 @@ export function Layout() {
 				>
 					Add
 				</TabButton>
-				<TabLink to="/shopping" icon={<ShoppingIcon />}>
-					Shopping
-				</TabLink>
 			</TabBar>
 			<Sheet open={adding !== null} onClose={() => setAdding(null)} title="Add">
 				{adding && <AddForm target={adding} onTarget={setAdding} />}
