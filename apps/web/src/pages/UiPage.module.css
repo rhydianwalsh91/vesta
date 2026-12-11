@@ -1,0 +1,13 @@
+/* The demos inside one section, spaced apart. */
+.demos {
+	display: grid;
+	gap: 12px;
+}
+
+/* Things shown side by side (button variants), wrapping on a phone. */
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}

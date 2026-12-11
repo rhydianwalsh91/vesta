@@ -1,0 +1,127 @@
+import { useState } from "react";
+import {
+	Alert,
+	Button,
+	CardLink,
+	CardNav,
+	Checkbox,
+	Field,
+	Form,
+	Input,
+	List,
+	ListRow,
+	Page,
+	Section,
+	Select,
+	Stepper,
+} from "../ui";
+import styles from "./UiPage.module.css";
+
+// Every ui component on one page, grouped like the ui/ folders. Look here after
+// changing a component, in light and dark mode. New components get a demo here.
+export function UiPage() {
+	const [qty, setQty] = useState(2);
+	const [ticked, setTicked] = useState(true);
+	const [open, setOpen] = useState(false);
+
+	return (
+		<Page title="Components">
+			<p>
+				Every component in <code>src/ui</code>, grouped by folder. Page is this
+				whole page; each block is a Section.
+			</p>
+
+			<Section title="Buttons">
+				<div className={styles.demos}>
+					<div className={styles.row}>
+						<Button>Default</Button>
+						<Button variant="primary">Primary</Button>
+						<Button variant="danger">Danger</Button>
+						<Button variant="ghost">Ghost</Button>
+						<Button disabled>Disabled</Button>
+					</div>
+					<div className={styles.row}>
+						<Button icon aria-label="Increase">
+							+
+						</Button>
+						<Button variant="ghost" icon aria-label="More">
+							⋯
+						</Button>
+						<Button variant="ghost" icon aria-label="Delete">
+							✕
+						</Button>
+					</div>
+				</div>
+			</Section>
+
+			<Section title="Feedback">
+				<Alert>Couldn't save that. Try again.</Alert>
+			</Section>
+
+			<Section title="Forms">
+				<div className={styles.demos}>
+					<Form onSubmit={(e) => e.preventDefault()}>
+						<Field label="Name">
+							<Input placeholder="e.g. Olive oil" />
+						</Field>
+						<Field label="Aisle">
+							<Select defaultValue="dairy">
+								<option value="produce">Fruit & veg</option>
+								<option value="dairy">Milk, cheese & eggs</option>
+								<option value="other">Other</option>
+							</Select>
+						</Field>
+						<Button type="submit" variant="primary">
+							Save
+						</Button>
+					</Form>
+					<Form inline onSubmit={(e) => e.preventDefault()}>
+						<Input aria-label="Item to add" placeholder="Inline form" />
+						<Button type="submit" variant="primary">
+							Add
+						</Button>
+					</Form>
+					<Stepper label="Quantity" value={qty} onChange={setQty} />
+				</div>
+			</Section>
+
+			<Section title="Lists">
+				<List>
+					<ListRow>Plain row</ListRow>
+					<ListRow trailing="Cupboard">With trailing text</ListRow>
+					<ListRow
+						trailing={
+							<>
+								× {qty}
+								<Button
+									variant="ghost"
+									icon
+									aria-label="Edit"
+									aria-expanded={open}
+									onClick={() => setOpen(!open)}
+								>
+									⋯
+								</Button>
+							</>
+						}
+						details={open && <p>Details open under the row.</p>}
+					>
+						<Checkbox
+							checked={ticked}
+							onChange={(e) => setTicked(e.target.checked)}
+						>
+							Checkbox, trailing and details (tap ⋯)
+						</Checkbox>
+					</ListRow>
+				</List>
+			</Section>
+
+			<Section title="Navigation">
+				<CardNav>
+					<CardLink to="/">Home</CardLink>
+					<CardLink to="/shopping">Shopping list</CardLink>
+				</CardNav>
+			</Section>
+		</Page>
+	);
+}
