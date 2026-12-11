@@ -7,12 +7,15 @@ import {
 	Checkbox,
 	Field,
 	Form,
+	HomeIcon,
 	Input,
 	List,
 	ListRow,
 	Page,
+	PantryIcon,
 	Section,
 	Select,
+	ShoppingIcon,
 	Stepper,
 } from "../ui";
 import styles from "./UiPage.module.css";
@@ -116,7 +119,16 @@ export function UiPage() {
 				</List>
 			</Section>
 
+			<Section title="Icons">
+				<div className={styles.row}>
+					<HomeIcon />
+					<PantryIcon />
+					<ShoppingIcon />
+				</div>
+			</Section>
+
 			<Section title="Navigation">
+				<p>TabBar and TabLink: the bar along the bottom of every page.</p>
 				<CardNav>
 					<CardLink to="/">Home</CardLink>
 					<CardLink to="/shopping">Shopping list</CardLink>

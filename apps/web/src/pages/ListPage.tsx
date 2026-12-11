@@ -49,7 +49,6 @@ export function ListPage() {
 			{entries && <Aisles entries={entries} />}
 			{ticked > 0 && <ClearTicked count={ticked} />}
 			<Link to="/tags/new">New tag</Link>
-			<Link to="/">Home</Link>
 		</Page>
 	);
 }

@@ -51,7 +51,6 @@ export function PantryPage() {
 				</Section>
 			)}
 			<Link to="/tags/new">New tag</Link>
-			<Link to="/">Home</Link>
 		</Page>
 	);
 }

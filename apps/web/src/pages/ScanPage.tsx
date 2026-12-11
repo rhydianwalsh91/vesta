@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ScanResult } from "@vesta/shared";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { client } from "../api";
 import { Alert, Button, Field, Form, Input, Page } from "../ui";
 
@@ -31,7 +31,6 @@ export function ScanPage() {
 			{isPending && <p>Scanning…</p>}
 			{isError && <Alert>Couldn't scan this tag.</Alert>}
 			{data && <ScanMessage result={data} />}
-			<Link to="/shopping">View list</Link>
 		</Page>
 	);
 }

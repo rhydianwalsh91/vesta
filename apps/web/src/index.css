@@ -47,6 +47,8 @@ body {
 	min-height: 100svh;
 	margin: 0 auto;
 	padding: 16px;
+	/* Room for the tab bar (56px, see TabBar.module.css) and the home indicator. */
+	padding-bottom: calc(16px + 56px + env(safe-area-inset-bottom));
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;

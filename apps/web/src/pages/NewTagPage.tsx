@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "react-router";
 import { client } from "../api";
 import { Alert, Button, Page } from "../ui";
 import { TagUrl } from "./TagUrl";
@@ -34,7 +33,6 @@ export function NewTagPage() {
 				{url ? "Another tag" : "Create tag"}
 			</Button>
 			{isError && <Alert>Couldn't create a tag.</Alert>}
-			<Link to="/shopping">View list</Link>
 		</Page>
 	);
 }
