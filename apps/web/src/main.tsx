@@ -8,6 +8,7 @@ import { ListPage } from "./pages/ListPage";
 import { NewTagPage } from "./pages/NewTagPage";
 import { PantryPage } from "./pages/PantryPage";
 import { ScanPage } from "./pages/ScanPage";
+import { UiPage } from "./pages/UiPage";
 
 // One cache for the whole app; every useQuery reads from it.
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ createRoot(document.getElementById("root")!).render(
 					<Route path="/pantry" element={<PantryPage />} />
 					<Route path="/t/:tagId" element={<ScanPage />} />
 					<Route path="/tags/new" element={<NewTagPage />} />
+					<Route path="/ui" element={<UiPage />} />
 				</Routes>
 			</BrowserRouter>
 		</QueryClientProvider>

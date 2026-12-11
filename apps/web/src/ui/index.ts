@@ -2,7 +2,8 @@
 //
 // Rules:
 // - Pages import from "../ui", never from a subfolder, so moving files in here
-//   never touches a page. Add every new component to this file.
+//   never touches a page. Add every new component to this file, and give it
+//   a demo on the /ui page (pages/UiPage.tsx).
 // - A folder says what kind of thing a component is. Each component's
 //   .module.css sits next to it. Colours and spacing tokens live in index.css.
 // - A style only one page uses goes next to that page (pages/X.module.css).
