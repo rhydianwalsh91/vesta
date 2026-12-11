@@ -16,3 +16,10 @@
 	font-weight: 600;
 	text-decoration: none;
 }
+
+.detail {
+	margin-left: auto;
+	font-size: 16px;
+	font-weight: 400;
+	color: var(--muted);
+}

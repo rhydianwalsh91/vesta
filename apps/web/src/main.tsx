@@ -6,7 +6,6 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { Layout } from "./Layout";
 import { HomePage } from "./pages/HomePage";
 import { ListPage } from "./pages/ListPage";
-import { NewTagPage } from "./pages/NewTagPage";
 import { PantryPage } from "./pages/PantryPage";
 import { ScanPage } from "./pages/ScanPage";
 import { UiPage } from "./pages/UiPage";
@@ -25,7 +24,6 @@ createRoot(document.getElementById("root")!).render(
 						<Route path="/shopping" element={<ListPage />} />
 						<Route path="/pantry" element={<PantryPage />} />
 						<Route path="/t/:tagId" element={<ScanPage />} />
-						<Route path="/tags/new" element={<NewTagPage />} />
 						<Route path="/ui" element={<UiPage />} />
 					</Route>
 				</Routes>

@@ -1,6 +1,11 @@
-/* Shopping list | Pantry, side by side, the chosen one filled. */
+/* Shopping | Pantry | New tag, side by side, the chosen one filled. */
 .toggle {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(3, 1fr);
 	gap: 8px;
+}
+
+/* Less side padding than a normal button, so three fit on a phone. */
+.toggle > button {
+	padding: 0 8px;
 }

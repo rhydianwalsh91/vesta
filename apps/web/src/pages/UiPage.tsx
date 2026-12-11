@@ -149,7 +149,9 @@ export function UiPage() {
 				</p>
 				<CardNav>
 					<CardLink to="/">Home</CardLink>
-					<CardLink to="/shopping">Shopping list</CardLink>
+					<CardLink to="/shopping" detail="3 to buy">
+						Shopping list
+					</CardLink>
 				</CardNav>
 			</Section>
 		</Page>

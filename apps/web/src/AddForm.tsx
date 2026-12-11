@@ -3,11 +3,18 @@ import type { PantryItemInput } from "@vesta/shared";
 import { useRef, useState } from "react";
 import styles from "./AddForm.module.css";
 import { client } from "./api";
+import { TagUrl } from "./pages/TagUrl";
 import { Alert, Button, Field, Form, Input } from "./ui";
 
-export type AddTarget = "shopping" | "pantry";
+export type AddTarget = "shopping" | "pantry" | "tag";
 
-// What the Add sheet shows: pick the list, then type. The sheet stays open
+const TARGETS: [AddTarget, string][] = [
+	["shopping", "Shopping"],
+	["pantry", "Pantry"],
+	["tag", "New tag"],
+];
+
+// What the Add sheet shows: pick what to add, then type. The sheet stays open
 // after each add, so you can put in a batch in one go.
 export function AddForm({
 	target,
@@ -19,22 +26,20 @@ export function AddForm({
 	return (
 		<>
 			<div className={styles.toggle}>
-				<Button
-					variant={target === "shopping" ? "primary" : "default"}
-					aria-pressed={target === "shopping"}
-					onClick={() => onTarget("shopping")}
-				>
-					Shopping list
-				</Button>
-				<Button
-					variant={target === "pantry" ? "primary" : "default"}
-					aria-pressed={target === "pantry"}
-					onClick={() => onTarget("pantry")}
-				>
-					Pantry
-				</Button>
+				{TARGETS.map(([value, label]) => (
+					<Button
+						key={value}
+						variant={target === value ? "primary" : "default"}
+						aria-pressed={target === value}
+						onClick={() => onTarget(value)}
+					>
+						{label}
+					</Button>
+				))}
 			</div>
-			{target === "shopping" ? <ShoppingForm /> : <PantryForm />}
+			{target === "shopping" && <ShoppingForm />}
+			{target === "pantry" && <PantryForm />}
+			{target === "tag" && <NewTag />}
 		</>
 	);
 }
@@ -135,6 +140,42 @@ function PantryForm() {
 			</Form>
 			{isSuccess && <p role="status">Added {variables.name} to the pantry.</p>}
 			{isError && <Alert>Couldn't add that. Try again.</Alert>}
+		</>
+	);
+}
+
+// A blank tag for a sticker you write now and name later: its first scan asks
+// what it's on. (Items added to the pantry get their own tag already.)
+function NewTag() {
+	const {
+		mutate,
+		data: url,
+		isPending,
+		isError,
+	} = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.tags.$post();
+			if (!res.ok) throw new Error(`POST /api/tags failed: ${res.status}`);
+			return (await res.json()).url;
+		},
+	});
+
+	return (
+		<>
+			{/* key: a new tag starts with a fresh Copy button. */}
+			{url && (
+				<TagUrl key={url} url={url}>
+					Tap the sticker afterwards to say what it's on.
+				</TagUrl>
+			)}
+			<Button
+				variant={url ? "default" : "primary"}
+				disabled={isPending}
+				onClick={() => mutate()}
+			>
+				{url ? "Another tag" : "Create tag"}
+			</Button>
+			{isError && <Alert>Couldn't create a tag.</Alert>}
 		</>
 	);
 }

@@ -6,7 +6,6 @@ import {
 	type ListEntry,
 } from "@vesta/shared";
 import { useState } from "react";
-import { Link } from "react-router";
 import { client } from "../api";
 import {
 	Alert,
@@ -24,7 +23,7 @@ import styles from "./ListPage.module.css";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
 // treat an error body as the list.
-async function fetchList() {
+export async function fetchList() {
 	const res = await client.api.shopping.$get();
 	if (!res.ok) throw new Error(`GET /api/shopping failed: ${res.status}`);
 	return res.json();
@@ -45,7 +44,6 @@ export function ListPage() {
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
 			{entries && <Aisles entries={entries} />}
 			{ticked > 0 && <ClearTicked count={ticked} />}
-			<Link to="/tags/new">New tag</Link>
 		</Page>
 	);
 }

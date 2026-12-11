@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type PantryEntry, tagUrl } from "@vesta/shared";
 import { useState } from "react";
-import { Link } from "react-router";
 import { client } from "../api";
 import { Alert, Button, List, ListRow, Page, Section } from "../ui";
 import { TagUrl } from "./TagUrl";
 
-async function fetchPantry() {
+export async function fetchPantry() {
 	const res = await client.api.pantry.$get();
 	if (!res.ok) throw new Error(`GET /api/pantry failed: ${res.status}`);
 	return res.json();
@@ -39,7 +38,6 @@ export function PantryPage() {
 					<PantryList items={tagged} />
 				</Section>
 			)}
-			<Link to="/tags/new">New tag</Link>
 		</Page>
 	);
 }
