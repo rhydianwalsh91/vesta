@@ -13,7 +13,8 @@ export async function removePantryItem(
 	// but a tag pointing at a deleted item would make scanning it fail.
 	await c.tags.updateMany(
 		{ householdId, pantryItemId: itemId },
-		{ $set: { pantryItemId: null } },
+		// A freed tag is unknown again, so it's no longer earmarked for anything.
+		{ $set: { pantryItemId: null }, $unset: { earmarked: "" } },
 	);
 	const r = await c.pantryItems.deleteOne({
 		_id: new ObjectId(itemId),

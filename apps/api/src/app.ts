@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
 	addManualEntry,
+	addPantryItem,
 	assignTag,
 	clearChecked,
 	createTag,
@@ -15,8 +16,9 @@ import {
 } from "@vesta/core";
 import {
 	AddEntryInputSchema,
-	AssignTagInputSchema,
+	PantryItemInputSchema,
 	TagIdSchema,
+	tagUrl,
 	UpdateEntryInputSchema,
 	UpdateIngredientInputSchema,
 } from "@vesta/shared";
@@ -58,6 +60,20 @@ export function createApp(db: Db, auth: Auth) {
 				return c.json(await getPantry(db, c.get("householdId")));
 			})
 
+			// Type an item into the pantry. It comes with an earmarked tag to write later.
+			.post(
+				"/api/pantry",
+				zValidator("json", PantryItemInputSchema),
+				async (c) => {
+					const item = await addPantryItem(
+						db,
+						c.get("householdId"),
+						c.req.valid("json"),
+					);
+					return c.json(item, 201);
+				},
+			)
+
 			// A scan is a POST so link previews and prefetching can never add items.
 			.post(
 				"/api/scan/:tagId",
@@ -77,15 +93,14 @@ export function createApp(db: Db, auth: Auth) {
 			// A new, unassigned tag ID to write onto a sticker.
 			.post("/api/tags", async (c) => {
 				const id = await createTag(db, c.get("householdId"));
-				// The URL goes on a physical sticker: never change the domain or path.
-				return c.json({ id, url: `https://vesta.rwalsh.uk/t/${id}` }, 201);
+				return c.json({ id, url: tagUrl(id) }, 201);
 			})
 
 			// Registers a tag: creates the pantry item (and ingredient) and links the tag.
 			.post(
 				"/api/tags/:tagId/assign",
 				zValidator("param", z.object({ tagId: TagIdSchema })),
-				zValidator("json", AssignTagInputSchema),
+				zValidator("json", PantryItemInputSchema),
 				async (c) => {
 					const { tagId } = c.req.valid("param");
 					try {

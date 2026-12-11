@@ -20,6 +20,16 @@ export async function scan(
 	});
 	if (!item) throw new Error(`Tag ${tagId} points at a missing pantry item`);
 
+	// You've just stuck it on: that's not running out, so nothing is added.
+	if (tag.earmarked) {
+		await c.tags.updateOne(
+			{ _id: tagId, householdId },
+			{ $unset: { earmarked: "" } },
+		);
+		const { _id, ...rest } = item;
+		return { result: "activated", item: { id: _id.toHexString(), ...rest } };
+	}
+
 	const { result, entry } = await addToList(
 		db,
 		householdId,

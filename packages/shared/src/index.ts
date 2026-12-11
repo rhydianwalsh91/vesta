@@ -7,17 +7,15 @@ export {
 	UpdateIngredientInputSchema,
 } from "./schemas/ingredient.js";
 export {
+	type PantryEntry,
 	type PantryItem,
+	type PantryItemInput,
+	PantryItemInputSchema,
 	PantryItemSchema,
 	type PantryStatus,
 	PantryStatusSchema,
 } from "./schemas/pantry.js";
-export {
-	type AssignTagInput,
-	AssignTagInputSchema,
-	type ScanResult,
-	ScanResultSchema,
-} from "./schemas/scan.js";
+export { type ScanResult, ScanResultSchema } from "./schemas/scan.js";
 export {
 	type AddEntryInput,
 	AddEntryInputSchema,
@@ -31,4 +29,4 @@ export {
 	type UpdateEntryInput,
 	UpdateEntryInputSchema,
 } from "./schemas/shopping.js";
-export { type Tag, TagIdSchema, TagSchema } from "./schemas/tag.js";
+export { type Tag, TagIdSchema, TagSchema, tagUrl } from "./schemas/tag.js";

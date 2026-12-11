@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	AssignTagInputSchema,
+	PantryItemInputSchema,
 	ScanResultSchema,
 	TagIdSchema,
 	UpdateEntryInputSchema,
@@ -42,8 +42,8 @@ describe("ScanResultSchema", () => {
 });
 
 describe("input schemas", () => {
-	it("AssignTagInput rejects a blank name", () => {
-		expect(AssignTagInputSchema.safeParse({ name: "  " }).success).toBe(false);
+	it("PantryItemInput rejects a blank name", () => {
+		expect(PantryItemInputSchema.safeParse({ name: "  " }).success).toBe(false);
 	});
 	it("UpdateEntryInput needs checked or qty", () => {
 		expect(UpdateEntryInputSchema.safeParse({}).success).toBe(false);
