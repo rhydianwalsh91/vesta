@@ -13,6 +13,7 @@ export {
 	findOrCreateIngredient,
 	setIngredientCategory,
 } from "./ingredients.js";
+export { addPantryItem } from "./pantry/add.js";
 export { assignTag, TagAlreadyAssignedError } from "./pantry/assignTag.js";
 export { createTag } from "./pantry/createTag.js";
 export { getPantry } from "./pantry/list.js";

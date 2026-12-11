@@ -55,6 +55,26 @@ describe("app", () => {
 		]);
 	});
 
+	const addToPantry = (body: unknown) =>
+		createApp(db(), auth).request("/api/pantry", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+
+	it("POST /api/pantry adds an item with an earmarked tag", async () => {
+		const res = await addToPantry({ name: "Olive oil", location: "Cupboard" });
+
+		expect(res.status).toBe(201);
+		const item = await res.json();
+		expect(item).toMatchObject({ name: "Olive oil", location: "Cupboard" });
+		expect(item.earmarkedTagId).toMatch(/^[a-z0-9]{6}$/);
+	});
+
+	it("POST /api/pantry rejects an empty name with 400", async () => {
+		expect((await addToPantry({ name: "  " })).status).toBe(400);
+	});
+
 	const post = (path: string) =>
 		createApp(db(), auth).request(path, { method: "POST" });
 
@@ -145,7 +165,7 @@ describe("app", () => {
 	const seedEntry = async () => {
 		await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 		const r = await scan(db(), "h1", "abc234", "u1");
-		if (r.result === "unregistered") throw new Error("seed failed");
+		if (r.result !== "added") throw new Error("seed failed");
 		return r.entry.id;
 	};
 

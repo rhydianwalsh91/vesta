@@ -56,6 +56,13 @@ function ScanMessage({ result }: { result: ScanResult }) {
 			);
 		case "unregistered":
 			return <RegisterForm tagId={result.tagId} />;
+		case "activated":
+			return (
+				<p>
+					Tag set up for {result.item.name}. Scan it again to add it to the
+					list.
+				</p>
+			);
 	}
 }
 
@@ -112,7 +119,7 @@ function RegisterForm({ tagId }: { tagId: string }) {
 	);
 }
 
-type ScannedResult = Exclude<ScanResult, { result: "unregistered" }>;
+type ScannedResult = Extract<ScanResult, { result: "added" | "incremented" }>;
 
 function UndoButton({ scanned }: { scanned: ScannedResult }) {
 	const queryClient = useQueryClient();

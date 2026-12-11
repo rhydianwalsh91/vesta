@@ -5,9 +5,14 @@ import { collections } from "../db.js";
 // `byte % 32` picks each one equally often.
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
-// Creates an unassigned tag for a new sticker. Its first scan shows the
-// register form, the same as any unknown tag.
-export async function createTag(db: Db, householdId: string): Promise<string> {
+// Creates a tag for a new sticker. Unassigned, its first scan shows the
+// register form, the same as any unknown tag. Given a pantry item, it's
+// earmarked for it instead: its first scan just says the sticker is set up.
+export async function createTag(
+	db: Db,
+	householdId: string,
+	pantryItemId?: string,
+): Promise<string> {
 	const { tags } = collections(db);
 	// 32^6 ≈ 1 billion IDs: a clash is rare, five in a row means something's wrong.
 	for (let attempt = 0; attempt < 5; attempt++) {
@@ -18,7 +23,8 @@ export async function createTag(db: Db, householdId: string): Promise<string> {
 			await tags.insertOne({
 				_id: id,
 				householdId,
-				pantryItemId: null,
+				pantryItemId: pantryItemId ?? null,
+				...(pantryItemId && { earmarked: true }),
 				createdAt: new Date().toISOString(),
 				schemaVersion: 1,
 			});
