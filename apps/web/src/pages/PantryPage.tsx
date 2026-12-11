@@ -1,19 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type PantryEntry, type PantryItemInput, tagUrl } from "@vesta/shared";
-import { useRef, useState } from "react";
+import { type PantryEntry, tagUrl } from "@vesta/shared";
+import { useState } from "react";
 import { Link } from "react-router";
 import { client } from "../api";
-import {
-	Alert,
-	Button,
-	Field,
-	Form,
-	Input,
-	List,
-	ListRow,
-	Page,
-	Section,
-} from "../ui";
+import { Alert, Button, List, ListRow, Page, Section } from "../ui";
 import { TagUrl } from "./TagUrl";
 
 async function fetchPantry() {
@@ -34,11 +24,10 @@ export function PantryPage() {
 
 	return (
 		<Page title="Pantry">
-			<AddItemForm />
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the pantry.</Alert>}
 			{items?.length === 0 && (
-				<p>Nothing tracked yet. Add something above, or scan a new tag.</p>
+				<p>Nothing tracked yet. Tap Add, or scan a new tag.</p>
 			)}
 			{needTags.length > 0 && (
 				<Section title="Needs a tag">
@@ -62,58 +51,6 @@ function PantryList({ items }: { items: PantryEntry[] }) {
 				<PantryRow key={item.id} item={item} />
 			))}
 		</List>
-	);
-}
-
-// Like the shopping list's: clears the name as soon as you submit, so you can
-// type the next one. The location stays, since a batch is often one cupboard.
-function AddItemForm() {
-	const queryClient = useQueryClient();
-	const [name, setName] = useState("");
-	const [location, setLocation] = useState("");
-	const nameInput = useRef<HTMLInputElement>(null);
-	const { mutate, isError } = useMutation({
-		mutationFn: async (json: PantryItemInput) => {
-			const res = await client.api.pantry.$post({ json });
-			if (!res.ok) throw new Error(`POST /api/pantry failed: ${res.status}`);
-		},
-		onError: (_error, failed) => setName(failed.name),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
-	});
-
-	return (
-		<>
-			<Form
-				onSubmit={(e) => {
-					e.preventDefault();
-					// The API rejects an empty location, so leave it out instead.
-					mutate({ name, location: location.trim() || undefined });
-					setName("");
-					nameInput.current?.focus();
-				}}
-			>
-				<Field label="Name">
-					<Input
-						ref={nameInput}
-						value={name}
-						onChange={(e) => setName(e.target.value)}
-						placeholder="e.g. Olive oil"
-						required
-					/>
-				</Field>
-				<Field label="Location (optional)">
-					<Input
-						value={location}
-						onChange={(e) => setLocation(e.target.value)}
-						placeholder="e.g. cupboard"
-					/>
-				</Field>
-				<Button type="submit" variant="primary">
-					Add
-				</Button>
-			</Form>
-			{isError && <Alert>Couldn't add that. Try again.</Alert>}
-		</>
 	);
 }
 

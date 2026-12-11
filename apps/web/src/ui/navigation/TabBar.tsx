@@ -28,3 +28,26 @@ export function TabLink({
 		</NavLink>
 	);
 }
+
+// A tab that does something instead of going somewhere (Add). Its icon sits
+// on a mint fill so it stands out from the page tabs.
+export function TabButton({
+	icon,
+	onClick,
+	children,
+}: {
+	icon: ReactNode;
+	onClick: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<button
+			type="button"
+			className={`${styles.tab} ${styles.action}`}
+			onClick={onClick}
+		>
+			{icon}
+			{children}
+		</button>
+	);
+}

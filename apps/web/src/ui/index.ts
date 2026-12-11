@@ -20,7 +20,7 @@ export { Input } from "./forms/Input";
 export { Select } from "./forms/Select";
 export { Stepper } from "./forms/Stepper";
 // Icons: line drawings in the text colour
-export { HomeIcon, PantryIcon, ShoppingIcon } from "./icons/icons";
+export { HomeIcon, PantryIcon, PlusIcon, ShoppingIcon } from "./icons/icons";
 // Layout: page structure
 export { Page } from "./layout/Page";
 export { Section } from "./layout/Section";
@@ -29,4 +29,6 @@ export { List } from "./lists/List";
 export { ListRow } from "./lists/ListRow";
 // Navigation: getting between pages
 export { CardLink, CardNav } from "./navigation/CardLink";
-export { TabBar, TabLink } from "./navigation/TabBar";
+export { TabBar, TabButton, TabLink } from "./navigation/TabBar";
+// Overlays: things that open over the page
+export { Sheet } from "./overlays/Sheet";

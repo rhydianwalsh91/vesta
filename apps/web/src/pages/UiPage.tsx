@@ -13,8 +13,10 @@ import {
 	ListRow,
 	Page,
 	PantryIcon,
+	PlusIcon,
 	Section,
 	Select,
+	Sheet,
 	ShoppingIcon,
 	Stepper,
 } from "../ui";
@@ -26,6 +28,7 @@ export function UiPage() {
 	const [qty, setQty] = useState(2);
 	const [ticked, setTicked] = useState(true);
 	const [open, setOpen] = useState(false);
+	const [sheetOpen, setSheetOpen] = useState(false);
 
 	return (
 		<Page title="Components">
@@ -123,12 +126,27 @@ export function UiPage() {
 				<div className={styles.row}>
 					<HomeIcon />
 					<PantryIcon />
+					<PlusIcon />
 					<ShoppingIcon />
 				</div>
 			</Section>
 
+			<Section title="Overlays">
+				<Button onClick={() => setSheetOpen(true)}>Open a sheet</Button>
+				<Sheet
+					open={sheetOpen}
+					onClose={() => setSheetOpen(false)}
+					title="Sheet"
+				>
+					<p>Close with ✕, Escape, or a tap on the dimmed page.</p>
+				</Sheet>
+			</Section>
+
 			<Section title="Navigation">
-				<p>TabBar and TabLink: the bar along the bottom of every page.</p>
+				<p>
+					TabBar, TabLink and TabButton (Add): the bar along the bottom of every
+					page.
+				</p>
 				<CardNav>
 					<CardLink to="/">Home</CardLink>
 					<CardLink to="/shopping">Shopping list</CardLink>
