@@ -19,22 +19,20 @@
 	min-width: 0;
 }
 
-/* Fills, not coloured text, so they read in light and dark mode. */
+/* How much is left, as a dot: orange for low, red for out. */
 .left {
-	padding: 2px 10px;
-	border-radius: 999px;
-	font-size: 14px;
-	font-weight: 600;
+	flex: none;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
 }
 
 .left[data-status="low"] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: var(--low);
 }
 
 .left[data-status="out"] {
-	background: var(--danger);
-	color: var(--on-danger);
+	background: var(--out);
 }
 
 .location {

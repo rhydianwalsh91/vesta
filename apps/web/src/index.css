@@ -4,6 +4,7 @@
 	--mint: #31e981;
 	--white: #ffffff;
 	--red: #a31621;
+	--orange: #d97706;
 
 	--bg: var(--white);
 	--text: var(--ink);
@@ -17,6 +18,9 @@
 	--on-accent: var(--ink);
 	--danger: var(--red);
 	--on-danger: var(--white);
+	/* How much is left, as dots: at least 3:1 against the background. */
+	--low: var(--orange);
+	--out: var(--red);
 
 	font:
 		16px / 1.5 system-ui,
@@ -40,6 +44,8 @@
 	/* Sage on ink is only 3.5:1, so muted text uses a white/ink mix (7.3:1). */
 	--muted: color-mix(in srgb, var(--white) 60%, var(--ink));
 	--link: var(--mint);
+	/* Red on ink is only 2.7:1, so the out dot is lightened (5.9:1). */
+	--out: color-mix(in srgb, var(--red) 60%, var(--white));
 }
 
 body {

@@ -103,10 +103,15 @@ function PantryList({
 					>
 						<AisleIcon aisle={item.category} />
 						<span className={styles.name}>{item.name}</span>
+						{/* Just a dot: its label says Low or Out to screen readers, and on hover. */}
 						{item.status !== "in" && (
-							<span className={styles.left} data-status={item.status}>
-								{LEFT[item.status]}
-							</span>
+							<span
+								className={styles.left}
+								data-status={item.status}
+								role="img"
+								aria-label={LEFT[item.status]}
+								title={LEFT[item.status]}
+							/>
 						)}
 						{item.locationName && (
 							<span className={styles.location}>{item.locationName}</span>
