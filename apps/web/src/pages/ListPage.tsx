@@ -44,6 +44,12 @@ export function ListPage() {
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
 			{entries && <Aisles entries={entries} />}
+			{entries && entries.length > 0 && (
+				<p className={styles.hint}>
+					Swipe an item left: Restocked sets it back to plenty in the pantry,
+					Remove just takes it off.
+				</p>
+			)}
 			{ticked > 0 && <ClearTicked count={ticked} />}
 		</Page>
 	);
@@ -105,9 +111,18 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 				throw new Error(`Saving ${entry.name} failed: ${res.status}`);
 		},
 		// Returning the refetch keeps isPending true until the new list arrives.
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+		// The pantry too: Restocked changes how much is left there.
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+			]),
 	});
 	const entryParam = { param: { entryId: entry.id } };
+	const remove = () =>
+		change.mutate(() =>
+			client.api.shopping.entries[":entryId"].$delete(entryParam),
+		);
 	const patchEntry = (json: { checked?: boolean; qty?: number }) =>
 		change.mutate(() =>
 			client.api.shopping.entries[":entryId"].$patch({ ...entryParam, json }),
@@ -115,6 +130,26 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 
 	return (
 		<ListRow
+			actions={
+				<>
+					<Button
+						variant="primary"
+						disabled={change.isPending}
+						onClick={() =>
+							change.mutate(() =>
+								client.api.shopping.entries[":entryId"].restock.$post(
+									entryParam,
+								),
+							)
+						}
+					>
+						Restocked
+					</Button>
+					<Button variant="danger" disabled={change.isPending} onClick={remove}>
+						Remove
+					</Button>
+				</>
+			}
 			trailing={
 				<>
 					× {entry.qty}
@@ -145,13 +180,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 									<Button
 										variant="danger"
 										disabled={change.isPending}
-										onClick={() =>
-											change.mutate(() =>
-												client.api.shopping.entries[":entryId"].$delete(
-													entryParam,
-												),
-											)
-										}
+										onClick={remove}
 									>
 										Remove
 									</Button>

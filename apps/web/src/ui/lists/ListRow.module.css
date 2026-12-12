@@ -28,3 +28,34 @@
 	gap: 12px;
 	padding-bottom: 12px;
 }
+
+/* Swiping is the browser's own sideways scrolling, snapping either to the
+   row or to its actions: no gesture code, and it moves like the rest of iOS. */
+.swipe {
+	display: flex;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	/* A swipe that hits the end stays here, not "back" in the browser. */
+	overscroll-behavior-x: contain;
+	/* As wide as the list, never as wide as the row plus its hidden actions
+	   (a Section is a grid, which would otherwise grow to fit them). */
+	contain: inline-size;
+}
+
+.swipe::-webkit-scrollbar {
+	display: none;
+}
+
+.swipe > .row {
+	flex: 0 0 100%;
+	scroll-snap-align: start;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-left: 12px;
+	scroll-snap-align: end;
+}

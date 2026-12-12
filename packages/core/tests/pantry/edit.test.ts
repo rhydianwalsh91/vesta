@@ -7,6 +7,7 @@ import { addLocation } from "../../src/pantry/locations.js";
 import { getPantryPhoto, setPantryPhoto } from "../../src/pantry/photo.js";
 import { removePantryItem } from "../../src/pantry/remove.js";
 import { updatePantryItem } from "../../src/pantry/update.js";
+import { getList, restockEntry } from "../../src/shopping/list.js";
 import { useTestDb } from "../helpers.js";
 
 const db = useTestDb();
@@ -19,12 +20,12 @@ describe("updatePantryItem", () => {
 	it("sets how much is left, only in the item's own household", async () => {
 		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 
-		expect(await updatePantryItem(db(), "h2", oil.id, { status: "out" })).toBe(
-			false,
-		);
-		expect(await updatePantryItem(db(), "h1", oil.id, { status: "low" })).toBe(
-			true,
-		);
+		expect(
+			await updatePantryItem(db(), "h2", oil.id, { status: "out" }, "u1"),
+		).toBe(false);
+		expect(
+			await updatePantryItem(db(), "h1", oil.id, { status: "low" }, "u1"),
+		).toBe(true);
 		expect(await getPantry(db(), "h1")).toMatchObject([{ status: "low" }]);
 	});
 
@@ -32,13 +33,40 @@ describe("updatePantryItem", () => {
 		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 		const { id } = await addLocation(db(), "h1", "Cupboard");
 
-		await updatePantryItem(db(), "h1", oil.id, { locationId: id });
+		await updatePantryItem(db(), "h1", oil.id, { locationId: id }, "u1");
 		expect(await getPantry(db(), "h1")).toMatchObject([
 			{ locationId: id, locationName: "Cupboard", status: "in" },
 		]);
 
-		await updatePantryItem(db(), "h1", oil.id, { locationId: "" });
+		await updatePantryItem(db(), "h1", oil.id, { locationId: "" }, "u1");
 		expect((await getPantry(db(), "h1"))[0]).not.toHaveProperty("locationId");
+	});
+});
+
+describe("low or out", () => {
+	it("puts it on the shopping list once, and restocking takes it off", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+
+		await updatePantryItem(db(), "h1", oil.id, { status: "low" }, "u1");
+		await updatePantryItem(db(), "h1", oil.id, { status: "out" }, "u1");
+		const [entry] = await getList(db(), "h1");
+		expect(await getList(db(), "h1")).toMatchObject([
+			{ name: "Olive oil", qty: 1, pantryItemId: oil.id, addedBy: "u1" },
+		]);
+
+		expect(await restockEntry(db(), "h1", entry?.id as string)).toBe(true);
+		expect(await getList(db(), "h1")).toEqual([]);
+		expect(await getPantry(db(), "h1")).toMatchObject([{ status: "in" }]);
+		expect(await restockEntry(db(), "h1", entry?.id as string)).toBe(false);
+	});
+
+	it("plenty, or just moving it, adds nothing", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+		const { id } = await addLocation(db(), "h1", "Cupboard");
+
+		await updatePantryItem(db(), "h1", oil.id, { status: "in" }, "u1");
+		await updatePantryItem(db(), "h1", oil.id, { locationId: id }, "u1");
+		expect(await getList(db(), "h1")).toEqual([]);
 	});
 });
 

@@ -17,6 +17,7 @@ import {
 	removePantryItem,
 	renameLocation,
 	reserveTag,
+	restockEntry,
 	scan,
 	scanBarcode,
 	scanLocationItem,
@@ -334,6 +335,22 @@ export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 				},
 			)
 
+			// Swiped "Restocked": off the list, and the pantry has plenty of it again.
+			.post(
+				"/api/shopping/entries/:entryId/restock",
+				zValidator("param", EntryParamSchema),
+				async (c) => {
+					const found = await restockEntry(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").entryId,
+					);
+					return found
+						? c.body(null, 204)
+						: c.json({ error: "Entry not found" }, 404);
+				},
+			)
+
 			// Type an item onto the list. Already there and unticked? Its qty goes up.
 			.post(
 				"/api/shopping/entries",
@@ -373,7 +390,7 @@ export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 				},
 			)
 
-			// Say how much of an item is left, or where it's kept.
+			// Say how much of an item is left (low or out puts it on the list), or where it's kept.
 			.patch(
 				"/api/pantry/:itemId",
 				zValidator("param", ItemParamSchema),
@@ -384,6 +401,7 @@ export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 						c.get("householdId"),
 						c.req.valid("param").itemId,
 						c.req.valid("json"),
+						c.get("userId"),
 					);
 					return found
 						? c.body(null, 204)

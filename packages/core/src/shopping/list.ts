@@ -7,6 +7,7 @@ import {
 import { type Db, ObjectId } from "mongodb";
 import { collections } from "../db.js";
 import { findOrCreateIngredient } from "../ingredients.js";
+import { restockIngredient } from "../pantry/update.js";
 import { addToList } from "./addToList.js";
 
 // The list in aisle order, each entry with its aisle attached.
@@ -93,4 +94,21 @@ export async function removeEntry(
 		{ $pull: { entries: { id: entryId } } },
 	);
 	return r.modifiedCount === 1;
+}
+
+// Swiped "Restocked": off the list, and the pantry has plenty of it again
+// (every item of that ingredient, typed or scanned). False if it's not on the list.
+export async function restockEntry(
+	db: Db,
+	householdId: string,
+	entryId: string,
+): Promise<boolean> {
+	const list = await collections(db).shoppingLists.findOneAndUpdate(
+		{ householdId, status: "active", "entries.id": entryId },
+		{ $pull: { entries: { id: entryId } } },
+	);
+	const entry = list?.entries.find((e) => e.id === entryId);
+	if (!entry) return false;
+	await restockIngredient(db, householdId, entry.ingredientId);
+	return true;
 }

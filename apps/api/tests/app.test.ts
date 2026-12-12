@@ -482,4 +482,22 @@ describe("app", () => {
 		);
 		expect(res.status).toBe(400);
 	});
+
+	it("low puts it on the list; swiping Restocked takes it off and sets it to plenty", async () => {
+		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+		expect(
+			(await send("PATCH", `/api/pantry/${id}`, { status: "low" })).status,
+		).toBe(204);
+		const [entry] = await getShopping();
+		expect(entry).toMatchObject({ name: "Rice", qty: 1 });
+
+		const restock = () =>
+			send("POST", `/api/shopping/entries/${entry.id}/restock`);
+		expect((await restock()).status).toBe(204);
+		expect(await getShopping()).toEqual([]);
+		expect(
+			await (await createApp(db(), auth).request("/api/pantry")).json(),
+		).toMatchObject([{ status: "in" }]);
+		expect((await restock()).status).toBe(404);
+	});
 });

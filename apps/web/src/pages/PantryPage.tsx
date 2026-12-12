@@ -145,7 +145,12 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 			const res = await send();
 			if (!res.ok) throw new Error(`Saving ${item.name} failed: ${res.status}`);
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+		// The list too: low or out adds the item, and an aisle moves its entry.
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+			]),
 	});
 	const itemParam = { param: { itemId: item.id } };
 	// Most items don't need their own sticker (their location's tag lists them),

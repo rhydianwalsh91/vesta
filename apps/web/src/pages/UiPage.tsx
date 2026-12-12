@@ -101,6 +101,16 @@ export function UiPage() {
 					<ListRow>Plain row</ListRow>
 					<ListRow trailing="Cupboard">With trailing text</ListRow>
 					<ListRow
+						actions={
+							<>
+								<Button variant="primary">Restocked</Button>
+								<Button variant="danger">Remove</Button>
+							</>
+						}
+					>
+						Swipe left for actions
+					</ListRow>
+					<ListRow
 						trailing={
 							<>
 								× {qty}
