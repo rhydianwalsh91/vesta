@@ -143,6 +143,18 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
 	const itemParam = { param: { itemId: item.id } };
+	// Most items don't need their own sticker (their location's tag lists them),
+
+	// so a tag is only made when you ask. Asking again before it's on a sticker
+	// gives the same one. It's then waiting for a sticker: "Needs a tag".
+	const addTag = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].tag.$post(itemParam);
+			if (!res.ok) throw new Error(`Adding a tag failed: ${res.status}`);
+			return (await res.json()).url;
+		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+	});
 
 	return (
 		<div className={styles.details}>
@@ -251,61 +263,37 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</Select>
 			</Field>
 
-			<AddTag itemId={item.id} />
+			{addTag.data && (
+				<TagUrl url={addTag.data}>
+					Then scan the sticker to finish setting it up.
+				</TagUrl>
+			)}
 			{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
-			{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
-			<Button
-				variant="danger"
-				disabled={change.isPending}
-				onClick={() => {
-					if (
-						window.confirm(
-							`Delete ${item.name}? Its tags will ask what they are next time you scan them.`,
+			{addTag.isError && <Alert>Couldn't add a tag. Try again.</Alert>}
+			<div className={styles.actions}>
+				{!addTag.data && (
+					<Button disabled={addTag.isPending} onClick={() => addTag.mutate()}>
+						Add tag
+					</Button>
+				)}
+				{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
+				<Button
+					variant="danger"
+					disabled={change.isPending}
+					onClick={() => {
+						if (
+							window.confirm(
+								`Delete ${item.name}? Its tags will ask what they are next time you scan them.`,
+							)
 						)
-					)
-						change.mutate(() =>
-							client.api.pantry[":itemId"].$delete(itemParam),
-						);
-				}}
-			>
-				Delete
-			</Button>
+							change.mutate(() =>
+								client.api.pantry[":itemId"].$delete(itemParam),
+							);
+					}}
+				>
+					Delete
+				</Button>
+			</div>
 		</div>
-	);
-}
-
-// Most items don't need their own sticker (their location's tag lists them),
-// so a tag is only made when you ask. Asking again before it's on a sticker
-// shows the same one.
-function AddTag({ itemId }: { itemId: string }) {
-	const queryClient = useQueryClient();
-	const {
-		mutate,
-		data: url,
-		isPending,
-		isError,
-	} = useMutation({
-		mutationFn: async () => {
-			const res = await client.api.pantry[":itemId"].tag.$post({
-				param: { itemId },
-			});
-			if (!res.ok) throw new Error(`Adding a tag failed: ${res.status}`);
-			return (await res.json()).url;
-		},
-		// It's waiting for a sticker now, so it moves to "Needs a tag".
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
-	});
-
-	if (url)
-		return (
-			<TagUrl url={url}>Then scan the sticker to finish setting it up.</TagUrl>
-		);
-	return (
-		<>
-			<Button disabled={isPending} onClick={() => mutate()}>
-				Add tag
-			</Button>
-			{isError && <Alert>Couldn't add a tag. Try again.</Alert>}
-		</>
 	);
 }
