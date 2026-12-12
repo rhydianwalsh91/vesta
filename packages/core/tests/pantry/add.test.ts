@@ -3,6 +3,7 @@ import { collections } from "../../src/db.js";
 import { addPantryItem } from "../../src/pantry/add.js";
 import { assignTag } from "../../src/pantry/assignTag.js";
 import { getPantry } from "../../src/pantry/list.js";
+import { addLocation } from "../../src/pantry/locations.js";
 import { removePantryItem } from "../../src/pantry/remove.js";
 import { scan } from "../../src/pantry/scan.js";
 import { getList } from "../../src/shopping/list.js";
@@ -12,14 +13,17 @@ const db = useTestDb();
 
 describe("addPantryItem", () => {
 	it("saves the item with an earmarked tag that the pantry shows", async () => {
+		const cupboard = await addLocation(db(), "h1", "Cupboard");
 		const item = await addPantryItem(db(), "h1", {
 			name: "Olive oil",
-			location: "Cupboard",
+			locationId: cupboard.id,
 		});
 
-		expect(item).toMatchObject({ name: "Olive oil", location: "Cupboard" });
+		expect(item).toMatchObject({ name: "Olive oil", locationId: cupboard.id });
 		expect(item.earmarkedTagId).toMatch(/^[a-z0-9]{6}$/);
-		expect(await getPantry(db(), "h1")).toMatchObject([item]);
+		expect(await getPantry(db(), "h1")).toMatchObject([
+			{ ...item, locationName: "Cupboard" },
+		]);
 	});
 
 	it("first scan sets the tag up without adding to the list; the next one adds", async () => {

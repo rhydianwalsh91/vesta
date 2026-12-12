@@ -1,9 +1,21 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ScanResult } from "@vesta/shared";
+import type { PantryItem, ScanResult } from "@vesta/shared";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { client } from "../api";
-import { Alert, Button, Field, Form, Input, Page } from "../ui";
+import { LocationSelect } from "../LocationSelect";
+import {
+	Alert,
+	Button,
+	Field,
+	Form,
+	Input,
+	List,
+	ListRow,
+	Page,
+	PlusIcon,
+	Section,
+} from "../ui";
 
 export function ScanPage() {
 	const { tagId } = useParams();
@@ -55,6 +67,8 @@ function ScanMessage({ result }: { result: ScanResult }) {
 			);
 		case "unregistered":
 			return <RegisterForm tagId={result.tagId} />;
+		case "location":
+			return <LocationView scanned={result} />;
 		case "activated":
 			return (
 				<p>
@@ -65,17 +79,82 @@ function ScanMessage({ result }: { result: ScanResult }) {
 	}
 }
 
+// A location's tag: everything kept there. Tap + on whatever's run out.
+function LocationView({
+	scanned: { tagId, location, items },
+}: {
+	scanned: Extract<ScanResult, { result: "location" }>;
+}) {
+	if (items.length === 0)
+		return (
+			<p>
+				Nothing kept in {location.name} yet. Pick it as an item's location in
+				the Pantry.
+			</p>
+		);
+	return (
+		<Section title={location.name}>
+			<List>
+				{items.map((item) => (
+					<LocationItem key={item.id} tagId={tagId} item={item} />
+				))}
+			</List>
+		</Section>
+	);
+}
+
+// Adding one is the same as scanning its own tag, so it shows the same
+// message and Undo underneath the row.
+function LocationItem({ tagId, item }: { tagId: string; item: PantryItem }) {
+	const queryClient = useQueryClient();
+	const { mutate, data, isPending, isError, submittedAt } = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.scan[":tagId"].items[":itemId"].$post({
+				param: { tagId, itemId: item.id },
+			});
+			if (!res.ok) throw new Error(`Adding ${item.name} failed: ${res.status}`);
+			return res.json();
+		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+	});
+	return (
+		<ListRow
+			trailing={
+				<Button
+					variant="ghost"
+					icon
+					aria-label={`Add ${item.name} to the list`}
+					disabled={isPending}
+					onClick={() => mutate()}
+				>
+					<PlusIcon />
+				</Button>
+			}
+			details={
+				data ? (
+					// A fresh Undo for each tap, even after undoing the last one.
+					<ScanMessage key={submittedAt} result={data} />
+				) : (
+					isError && <Alert>Couldn't add {item.name}. Try again.</Alert>
+				)
+			}
+		>
+			{item.name}
+		</ListRow>
+	);
+}
+
 // Registering doesn't add to the list: when writing a batch of tags you
 // aren't out of anything yet. The next scan adds it.
 function RegisterForm({ tagId }: { tagId: string }) {
 	const [name, setName] = useState("");
-	const [location, setLocation] = useState("");
+	const [locationId, setLocationId] = useState("");
 	const { mutate, data, isPending, error } = useMutation({
 		mutationFn: async () => {
 			const res = await client.api.tags[":tagId"].assign.$post({
 				param: { tagId },
-				// The API rejects an empty location, so leave it out instead.
-				json: { name, location: location.trim() || undefined },
+				// The API rejects an empty locationId, so leave it out instead.
+				json: { name, locationId: locationId || undefined },
 			});
 			if (res.status === 409) {
 				throw new Error("This tag is already registered.");
@@ -103,11 +182,10 @@ function RegisterForm({ tagId }: { tagId: string }) {
 					required
 				/>
 			</Field>
-			<Field label="Location (optional)">
-				<Input
-					value={location}
-					onChange={(e) => setLocation(e.target.value)}
-					placeholder="e.g. cupboard"
+			<Field label="Where it's kept">
+				<LocationSelect
+					value={locationId}
+					onChange={(e) => setLocationId(e.target.value)}
 				/>
 			</Field>
 			<Button type="submit" variant="primary" disabled={isPending}>

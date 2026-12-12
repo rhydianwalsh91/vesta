@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Field, Page, Section, Select } from "../ui";
+import { LocationsSection } from "./LocationsSection";
 
-// Where Vesta is set up. For now just the theme, saved on this device;
-// index.html applies it before the page first draws.
+// Where Vesta is set up. The theme is saved on this device (index.html
+// applies it before the page first draws); locations are saved for the household.
 export function SettingsPage() {
 	const [theme, setTheme] = useState(
 		document.documentElement.dataset.theme ?? "light",
@@ -26,6 +27,7 @@ export function SettingsPage() {
 					</Select>
 				</Field>
 			</Section>
+			<LocationsSection />
 		</Page>
 	);
 }

@@ -1,7 +1,9 @@
 import type { ScanResult } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
-import { collections } from "../db.js";
+import { collections, type PantryItemDoc } from "../db.js";
 import { addToList } from "../shopping/addToList.js";
+
+type Shopped = Extract<ScanResult, { result: "added" | "incremented" }>;
 
 export async function scan(
 	db: Db,
@@ -11,6 +13,30 @@ export async function scan(
 ): Promise<ScanResult> {
 	const c = collections(db);
 	const tag = await c.tags.findOne({ _id: tagId, householdId });
+
+	// A location's tag lists what's kept there. You pick what's run out.
+	if (tag?.locationId) {
+		const location = await c.locations.findOne({
+			_id: new ObjectId(tag.locationId),
+			householdId,
+		});
+		if (!location) throw new Error(`Tag ${tagId} points at a missing location`);
+		const { _id, ...rest } = location;
+		const items = await c.pantryItems
+			.find({ householdId, locationId: tag.locationId })
+			.sort({ name: 1 })
+			.toArray();
+		return {
+			result: "location",
+			tagId,
+			location: { id: _id.toHexString(), ...rest },
+			items: items.map(({ _id, ...rest }) => ({
+				id: _id.toHexString(),
+				...rest,
+			})),
+		};
+	}
+
 	// If no tag found, return unregistered
 	if (!tag?.pantryItemId) return { result: "unregistered", tagId };
 
@@ -30,22 +56,54 @@ export async function scan(
 		return { result: "activated", item: { id: _id.toHexString(), ...rest } };
 	}
 
+	return shopItem(db, householdId, item, tagId, userId);
+}
+
+// An item picked from a location tag's list: the same as scanning its own tag.
+// Null when the tag isn't that location's, or the item isn't kept there.
+export async function scanLocationItem(
+	db: Db,
+	householdId: string,
+	tagId: string,
+	itemId: string,
+	userId: string,
+): Promise<Shopped | null> {
+	const c = collections(db);
+	const tag = await c.tags.findOne({ _id: tagId, householdId });
+	if (!tag?.locationId) return null;
+	const item = await c.pantryItems.findOne({
+		_id: new ObjectId(itemId),
+		householdId,
+		locationId: tag.locationId,
+	});
+	return item && shopItem(db, householdId, item, tagId, userId);
+}
+
+// Onto the shopping list (or one more of it), and a "scanned" event.
+async function shopItem(
+	db: Db,
+	householdId: string,
+	item: PantryItemDoc,
+	tagId: string,
+	userId: string,
+): Promise<Shopped> {
+	const pantryItemId = item._id.toHexString();
 	const { result, entry } = await addToList(
 		db,
 		householdId,
 		{
 			ingredientId: item.ingredientId,
 			name: item.name,
-			pantryItemId: item._id.toHexString(),
+			pantryItemId,
 			source: { kind: "scan" },
 		},
 		userId,
 	);
-	await c.events.insertOne({
+	await collections(db).events.insertOne({
 		_id: new ObjectId(),
 		householdId,
 		type: "scanned",
-		refs: { tagId, pantryItemId: item._id.toHexString() },
+		refs: { tagId, pantryItemId },
 		at: new Date().toISOString(),
 		by: userId,
 	});

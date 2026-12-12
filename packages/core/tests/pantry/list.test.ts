@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { setIngredientCategory } from "../../src/ingredients.js";
 import { assignTag } from "../../src/pantry/assignTag.js";
 import { getPantry } from "../../src/pantry/list.js";
+import { addLocation } from "../../src/pantry/locations.js";
 import { setPantryPhoto } from "../../src/pantry/photo.js";
 import { useTestDb } from "../helpers.js";
 
@@ -9,17 +10,18 @@ const db = useTestDb();
 
 describe("getPantry", () => {
 	it("returns this household's items sorted by name, with id not _id", async () => {
+		const cupboard = await addLocation(db(), "h1", "Cupboard");
 		await assignTag(db(), "h1", "abc234", { name: "Rice" });
 		await assignTag(db(), "h1", "def567", {
 			name: "Olive oil",
-			location: "Cupboard",
+			locationId: cupboard.id,
 		});
 		await assignTag(db(), "h2", "ghi789", { name: "Pasta" });
 
 		const items = await getPantry(db(), "h1");
 
 		expect(items).toMatchObject([
-			{ name: "Olive oil", location: "Cupboard" },
+			{ name: "Olive oil", locationName: "Cupboard" },
 			{ name: "Rice" },
 		]);
 		expect(items[0]).toHaveProperty("id");

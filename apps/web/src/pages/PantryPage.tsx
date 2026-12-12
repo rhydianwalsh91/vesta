@@ -9,12 +9,12 @@ import {
 } from "@vesta/shared";
 import { useRef, useState } from "react";
 import { client } from "../api";
+import { LocationSelect } from "../LocationSelect";
 import {
 	AisleIcon,
 	Alert,
 	Button,
 	Field,
-	Input,
 	List,
 	ListRow,
 	Page,
@@ -104,8 +104,8 @@ function PantryList({
 								{LEFT[item.status]}
 							</span>
 						)}
-						{item.location && (
-							<span className={styles.location}>{item.location}</span>
+						{item.locationName && (
+							<span className={styles.location}>{item.locationName}</span>
 						)}
 					</button>
 				</ListRow>
@@ -189,23 +189,19 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</dd>
 			</dl>
 
-			{/* Saves when you leave the box (Done on a phone, or Enter). Empty clears it. */}
+			{/* Locations are set up in Settings. "No location" sends "", which clears it. */}
 			<Field label="Where it's kept">
-				<Input
-					defaultValue={item.location ?? ""}
-					placeholder="e.g. Cupboard"
-					enterKeyHint="done"
+				<LocationSelect
+					value={item.locationId ?? ""}
 					disabled={change.isPending}
-					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-					onBlur={(e) => {
-						const location = e.target.value.trim();
-						if (location !== (item.location ?? ""))
-							change.mutate(() =>
-								client.api.pantry[":itemId"].$patch({
-									...itemParam,
-									json: { location },
-								}),
-							);
+					onChange={(e) => {
+						const locationId = e.target.value; // read now, as below
+						change.mutate(() =>
+							client.api.pantry[":itemId"].$patch({
+								...itemParam,
+								json: { locationId },
+							}),
+						);
 					}}
 				/>
 			</Field>

@@ -17,7 +17,7 @@ export async function insertPantryItem(
 		householdId,
 		ingredientId: ingredient._id.toHexString(),
 		name: input.name,
-		...(input.location && { location: input.location }),
+		...(input.locationId && { locationId: input.locationId }),
 		status: "in",
 		schemaVersion: 1,
 	};
@@ -34,6 +34,8 @@ export async function addPantryItem(
 ): Promise<PantryItem & { earmarkedTagId: string }> {
 	const { _id, ...rest } = await insertPantryItem(db, householdId, input);
 	const id = _id.toHexString();
-	const earmarkedTagId = await createTag(db, householdId, id);
+	const earmarkedTagId = await createTag(db, householdId, {
+		pantryItemId: id,
+	});
 	return { id, ...rest, earmarkedTagId };
 }

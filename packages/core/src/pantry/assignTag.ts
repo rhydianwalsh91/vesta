@@ -17,7 +17,8 @@ export async function assignTag(
 ): Promise<PantryItem> {
 	const c = collections(db);
 	const existingTag = await c.tags.findOne({ _id: tagId, householdId });
-	if (existingTag?.pantryItemId) throw new TagAlreadyAssignedError(tagId);
+	if (existingTag?.pantryItemId || existingTag?.locationId)
+		throw new TagAlreadyAssignedError(tagId);
 
 	const item = await insertPantryItem(db, householdId, input);
 
