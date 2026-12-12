@@ -13,12 +13,14 @@ import {
 	Button,
 	Checkbox,
 	Field,
+	InfoIcon,
 	List,
 	ListRow,
 	MoreIcon,
 	Page,
 	Section,
 	Select,
+	Sheet,
 	Stepper,
 } from "../ui";
 import styles from "./ListPage.module.css";
@@ -38,20 +40,46 @@ export function ListPage() {
 		isError,
 	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
 	const ticked = entries?.filter((entry) => entry.checked).length ?? 0;
+	const [help, setHelp] = useState(false);
 
 	return (
-		<Page title="Shopping list">
+		<Page
+			title="Shopping list"
+			action={
+				<Button
+					variant="ghost"
+					icon
+					aria-label="How to use the shopping list"
+					onClick={() => setHelp(true)}
+				>
+					<InfoIcon />
+				</Button>
+			}
+		>
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
 			{entries && <Aisles entries={entries} />}
-			{entries && entries.length > 0 && (
-				<p className={styles.hint}>
-					Swipe an item left: Restocked sets it back to plenty in the pantry,
-					Remove just takes it off.
-				</p>
-			)}
 			{ticked > 0 && <TickedActions count={ticked} />}
+			<Sheet open={help} onClose={() => setHelp(false)} title="Using the list">
+				<ul className={styles.help}>
+					<li>Tick things off as they go in the trolley.</li>
+					<li>
+						Swipe an item left: <strong>Restocked</strong> takes it off and sets
+						it back to plenty in the pantry. <strong>Remove</strong> just takes
+						it off.
+					</li>
+					<li>
+						Back home, <strong>Restock</strong> or <strong>Clear</strong> does
+						the same for everything ticked at once.
+					</li>
+					<li>••• changes how many, or which aisle it's in.</li>
+					<li>
+						Marking something Low or Out in the Pantry puts it here
+						automatically.
+					</li>
+				</ul>
+			</Sheet>
 		</Page>
 	);
 }

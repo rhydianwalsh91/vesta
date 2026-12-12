@@ -1,0 +1,13 @@
+/* The title, with its action on the right, centred on the text. The title's
+   top margin (index.css) moves out here, or it would push the text below centre. */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 8px;
+}
+
+.header > h1 {
+	margin: 0;
+}

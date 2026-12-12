@@ -14,9 +14,13 @@
 	gap: 12px;
 }
 
-.hint {
-	font-size: 14px;
-	color: var(--muted);
+/* How to use the list, in its sheet: a list with room between the points. */
+.help {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+	padding-left: 20px;
+	line-height: 1.4;
 }
 
 /* Restock | Clear for the ticked items, side by side, sharing the width. */
