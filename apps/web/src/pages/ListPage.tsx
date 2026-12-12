@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import { client } from "../api";
 import {
+	AisleIcon,
 	Alert,
 	Button,
 	Checkbox,
@@ -248,6 +249,10 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 				disabled={change.isPending}
 				onChange={(e) => patchEntry({ checked: e.target.checked })}
 			>
+				{/* The same icon as its pantry row, so the two lists look alike. */}
+				<span className={styles.icon}>
+					<AisleIcon aisle={entry.category} />
+				</span>
 				{entry.checked ? <s>{entry.name}</s> : entry.name}
 			</Checkbox>
 		</ListRow>

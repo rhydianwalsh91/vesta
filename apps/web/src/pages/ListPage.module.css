@@ -1,4 +1,4 @@
-/* The edit panel under a row. Indented to line up with the item's name
+/* The edit panel under a row. Indented to line up with the item's icon
    (24px checkbox + 12px gap), so it reads as belonging to that row. */
 .editor {
 	display: grid;
@@ -24,4 +24,13 @@
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 12px;
+}
+
+.icon {
+	display: flex;
+}
+
+/* A ticked row fades back (ListRow does the text); its icon fades too. */
+label:has(input:checked) .icon {
+	opacity: 0.5;
 }
