@@ -2,7 +2,6 @@ import type { PantryItem, PantryItemInput } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
 import { collections, type PantryItemDoc } from "../db.js";
 import { findOrCreateIngredient } from "../ingredients.js";
-import { createTag } from "./createTag.js";
 
 // Saves a new pantry item, and its ingredient if that's new too. The caller
 // links a tag to it.
@@ -17,7 +16,7 @@ export async function insertPantryItem(
 		householdId,
 		ingredientId: ingredient._id.toHexString(),
 		name: input.name,
-		...(input.location && { location: input.location }),
+		...(input.locationId && { locationId: input.locationId }),
 		status: "in",
 		schemaVersion: 1,
 	};
@@ -25,15 +24,13 @@ export async function insertPantryItem(
 	return item;
 }
 
-// An item typed on the pantry page. It gets an earmarked tag: an ID that's
-// ready to write onto a sticker whenever you get round to it.
+// An item typed on the pantry page. No tag: its location's tag may be all it
+// needs. Its sheet's "Add tag" reserves one (reserveTag).
 export async function addPantryItem(
 	db: Db,
 	householdId: string,
 	input: PantryItemInput,
-): Promise<PantryItem & { earmarkedTagId: string }> {
+): Promise<PantryItem> {
 	const { _id, ...rest } = await insertPantryItem(db, householdId, input);
-	const id = _id.toHexString();
-	const earmarkedTagId = await createTag(db, householdId, id);
-	return { id, ...rest, earmarkedTagId };
+	return { id: _id.toHexString(), ...rest };
 }

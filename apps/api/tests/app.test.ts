@@ -1,4 +1,4 @@
-import { assignTag, scan } from "@vesta/core";
+import { addLocation, assignTag, ensureIndexes, scan } from "@vesta/core";
 import type { Db } from "mongodb";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
@@ -42,16 +42,17 @@ describe("app", () => {
 	});
 
 	it("GET /api/pantry returns registered pantry items", async () => {
+		const { id } = await addLocation(db(), "h1", "Cupboard");
 		await assignTag(db(), "h1", "abc234", {
 			name: "Olive oil",
-			location: "Cupboard",
+			locationId: id,
 		});
 
 		const res = await createApp(db(), auth).request("/api/pantry");
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject([
-			{ name: "Olive oil", location: "Cupboard" },
+			{ name: "Olive oil", locationName: "Cupboard" },
 		]);
 	});
 
@@ -62,13 +63,19 @@ describe("app", () => {
 			body: JSON.stringify(body),
 		});
 
-	it("POST /api/pantry adds an item with an earmarked tag", async () => {
-		const res = await addToPantry({ name: "Olive oil", location: "Cupboard" });
+	it("POST /api/pantry adds an item, and POST .../tag reserves its tag", async () => {
+		const { id } = await addLocation(db(), "h1", "Cupboard");
+		const res = await addToPantry({ name: "Olive oil", locationId: id });
 
 		expect(res.status).toBe(201);
 		const item = await res.json();
-		expect(item).toMatchObject({ name: "Olive oil", location: "Cupboard" });
-		expect(item.earmarkedTagId).toMatch(/^[a-z0-9]{6}$/);
+		expect(item).toMatchObject({ name: "Olive oil", locationId: id });
+
+		const tag = await post(`/api/pantry/${item.id}/tag`);
+		expect(tag.status).toBe(201);
+		const { id: tagId, url } = await tag.json();
+		expect(url).toBe(`https://vesta.rwalsh.uk/t/${tagId}`);
+		expect((await post(`/api/pantry/${"0".repeat(24)}/tag`)).status).toBe(404);
 	});
 
 	it("POST /api/pantry rejects an empty name with 400", async () => {
@@ -118,10 +125,7 @@ describe("app", () => {
 		});
 
 	it("POST /api/tags/:tagId/assign registers the tag so it can be scanned", async () => {
-		const res = await assign("abc234", {
-			name: "Olive oil",
-			location: "Cupboard",
-		});
+		const res = await assign("abc234", { name: "Olive oil" });
 
 		expect(res.status).toBe(201);
 		const item = await res.json();
@@ -307,14 +311,19 @@ describe("app", () => {
 
 	it("PATCH /api/pantry/:id sets where it's kept, and refuses an empty body", async () => {
 		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+		const shelf = await addLocation(db(), "h1", "Shelf");
 
 		expect(
-			(await send("PATCH", `/api/pantry/${id}`, { location: " Shelf " }))
+			(await send("PATCH", `/api/pantry/${id}`, { locationId: shelf.id }))
 				.status,
 		).toBe(204);
 		expect(
 			await (await createApp(db(), auth).request("/api/pantry")).json(),
-		).toMatchObject([{ location: "Shelf" }]);
+		).toMatchObject([{ locationName: "Shelf" }]);
+		expect(
+			(await send("PATCH", `/api/pantry/${id}`, { locationId: "Shelf" }))
+				.status,
+		).toBe(400);
 		expect((await send("PATCH", `/api/pantry/${id}`, {})).status).toBe(400);
 	});
 
@@ -388,5 +397,49 @@ describe("app", () => {
 		expect(await res.json()).toEqual({ error: "Internal error" });
 		expect(spy).toHaveBeenCalled();
 		spy.mockRestore();
+	});
+
+	it("locations: add, list, rename, refuse a taken name, delete", async () => {
+		await ensureIndexes(db());
+		const added = await send("POST", "/api/locations", { name: " Cupboard " });
+		expect(added.status).toBe(201);
+		const { id, tagId } = await added.json();
+		expect(tagId).toMatch(/^[a-z0-9]{6}$/);
+
+		expect(
+			(await send("POST", "/api/locations", { name: "cupboard" })).status,
+		).toBe(409);
+		expect(
+			(await send("PATCH", `/api/locations/${id}`, { name: "Cupboard 1" }))
+				.status,
+		).toBe(204);
+		expect(
+			await (await createApp(db(), auth).request("/api/locations")).json(),
+		).toMatchObject([{ id, name: "Cupboard 1", tagId }]);
+
+		expect((await send("DELETE", `/api/locations/${id}`)).status).toBe(204);
+		expect((await send("DELETE", `/api/locations/${id}`)).status).toBe(404);
+		expect((await send("DELETE", "/api/locations/nope")).status).toBe(400);
+	});
+
+	it("POST /api/scan/:tagId/items/:itemId adds an item from a location's list", async () => {
+		const { id, tagId } = await addLocation(db(), "h1", "Cupboard");
+		const rice = await assignTag(db(), "h1", "abc234", {
+			name: "Rice",
+			locationId: id,
+		});
+
+		expect(await (await post(`/api/scan/${tagId}`)).json()).toMatchObject({
+			result: "location",
+			items: [{ id: rice.id, name: "Rice" }],
+		});
+		const res = await post(`/api/scan/${tagId}/items/${rice.id}`);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			result: "added",
+			entry: { name: "Rice" },
+		});
+		// The item's own tag isn't a location's.
+		expect((await post(`/api/scan/abc234/items/${rice.id}`)).status).toBe(404);
 	});
 });

@@ -8,25 +8,28 @@ export const PantryItemSchema = z.object({
 	householdId: z.string(),
 	ingredientId: z.string(),
 	name: z.string(),
-	location: z.string().optional(),
+	locationId: z.string().optional(),
 	status: PantryStatusSchema,
 	schemaVersion: z.literal(1),
 });
 
+// A location's id: a Mongo id, 24 hex characters.
+const LocationIdSchema = z.string().regex(/^[0-9a-f]{24}$/);
+
 // A new pantry item, typed on the pantry page or on a new tag's scan.
 export const PantryItemInputSchema = z.object({
 	name: z.string().trim().min(1),
-	location: z.string().trim().min(1).optional(),
+	locationId: LocationIdSchema.optional(),
 });
 
 // Edited in a pantry item's sheet: how much is left, where it's kept ("" clears it).
 export const UpdatePantryItemInputSchema = z
 	.object({
 		status: PantryStatusSchema.optional(),
-		location: z.string().trim().max(100).optional(),
+		locationId: LocationIdSchema.or(z.literal("")).optional(),
 	})
-	.refine((v) => v.status !== undefined || v.location !== undefined, {
-		message: "Provide status or location",
+	.refine((v) => v.status !== undefined || v.locationId !== undefined, {
+		message: "Provide status or locationId",
 	});
 
 export type PantryStatus = z.infer<typeof PantryStatusSchema>;
@@ -34,9 +37,11 @@ export type PantryItem = z.infer<typeof PantryItemSchema>;
 export type PantryItemInput = z.infer<typeof PantryItemInputSchema>;
 export type UpdatePantryItemInput = z.infer<typeof UpdatePantryItemInputSchema>;
 // An item as the pantry page shows it: its earmarked tag (if it has one), its
-// ingredient's aisle, when it was added, and when its photo was set (if it has one).
+// location's name, its ingredient's aisle, when it was added, and when its
+// photo was set (if it has one).
 export type PantryEntry = PantryItem & {
 	earmarkedTagId?: string;
+	locationName?: string;
 	category: Category;
 	addedAt: string;
 	photoAt?: string;

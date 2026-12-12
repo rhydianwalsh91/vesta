@@ -3,6 +3,7 @@ import type { PantryItemInput } from "@vesta/shared";
 import { useRef, useState } from "react";
 import styles from "./AddForm.module.css";
 import { client } from "./api";
+import { LocationSelect } from "./LocationSelect";
 import { TagUrl } from "./pages/TagUrl";
 import { Alert, Button, Field, Form, Input } from "./ui";
 
@@ -92,11 +93,11 @@ function ShoppingForm() {
 }
 
 // Like the shopping one, but the location stays after each add, since a batch
-// is often one cupboard. Each item gets an earmarked tag to write later.
+// is often one cupboard. No tag: add one from the item's sheet if it needs it.
 function PantryForm() {
 	const queryClient = useQueryClient();
 	const [name, setName] = useState("");
-	const [location, setLocation] = useState("");
+	const [locationId, setLocationId] = useState("");
 	const nameInput = useRef<HTMLInputElement>(null);
 	const { mutate, isError, isSuccess, variables } = useMutation({
 		mutationFn: async (json: PantryItemInput) => {
@@ -112,8 +113,8 @@ function PantryForm() {
 			<Form
 				onSubmit={(e) => {
 					e.preventDefault();
-					// The API rejects an empty location, so leave it out instead.
-					mutate({ name, location: location.trim() || undefined });
+					// The API rejects an empty locationId, so leave it out instead.
+					mutate({ name, locationId: locationId || undefined });
 					setName("");
 					nameInput.current?.focus();
 				}}
@@ -127,11 +128,10 @@ function PantryForm() {
 						required
 					/>
 				</Field>
-				<Field label="Location (optional)">
-					<Input
-						value={location}
-						onChange={(e) => setLocation(e.target.value)}
-						placeholder="e.g. cupboard"
+				<Field label="Where it's kept">
+					<LocationSelect
+						value={locationId}
+						onChange={(e) => setLocationId(e.target.value)}
 					/>
 				</Field>
 				<Button type="submit" variant="primary">
@@ -145,7 +145,7 @@ function PantryForm() {
 }
 
 // A blank tag for a sticker you write now and name later: its first scan asks
-// what it's on. (Items added to the pantry get their own tag already.)
+// what it's on. (For an item already in the pantry, use "Add tag" on its sheet.)
 function NewTag() {
 	const {
 		mutate,

@@ -1,16 +1,22 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+	addLocation,
 	addManualEntry,
 	addPantryItem,
 	assignTag,
 	clearChecked,
 	createTag,
 	getList,
+	getLocations,
 	getPantry,
 	getPantryPhoto,
 	removeEntry,
+	removeLocation,
 	removePantryItem,
+	renameLocation,
+	reserveTag,
 	scan,
+	scanLocationItem,
 	setIngredientCategory,
 	setPantryPhoto,
 	TagAlreadyAssignedError,
@@ -19,6 +25,7 @@ import {
 } from "@vesta/core";
 import {
 	AddEntryInputSchema,
+	LocationInputSchema,
 	PantryItemInputSchema,
 	TagIdSchema,
 	tagUrl,
@@ -29,13 +36,17 @@ import {
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import type { Db } from "mongodb";
+import { type Db, MongoServerError } from "mongodb";
 import { z } from "zod";
 
 const EntryParamSchema = z.object({ entryId: z.string().min(1) });
 // A Mongo id: 24 hex characters. Anything else would make new ObjectId() throw (a 500).
 const ObjectIdSchema = z.string().regex(/^[0-9a-f]{24}$/);
 const ItemParamSchema = z.object({ itemId: ObjectIdSchema });
+const LocationParamSchema = z.object({ locationId: ObjectIdSchema });
+// The unique index on a household's location names said no.
+const isDuplicate = (err: unknown) =>
+	err instanceof MongoServerError && err.code === 11000;
 // Images a browser shows as an image, never as a page (so no SVG).
 const PhotoHeaderSchema = z.object({
 	"content-type": z.enum(["image/jpeg", "image/png", "image/webp"]),
@@ -71,7 +82,7 @@ export function createApp(db: Db, auth: Auth) {
 				return c.json(await getPantry(db, c.get("householdId")));
 			})
 
-			// Type an item into the pantry. It comes with an earmarked tag to write later.
+			// Type an item into the pantry. No tag until its sheet's "Add tag".
 			.post(
 				"/api/pantry",
 				zValidator("json", PantryItemInputSchema),
@@ -98,6 +109,108 @@ export function createApp(db: Db, auth: Auth) {
 						c.get("userId"),
 					);
 					return c.json(result); // "unregistered" is a normal answer, not an error
+				},
+			)
+
+			// "Add tag" on an item's sheet: its earmarked tag, made the first time.
+			.post(
+				"/api/pantry/:itemId/tag",
+				zValidator("param", ItemParamSchema),
+				async (c) => {
+					const id = await reserveTag(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+					);
+					return id
+						? c.json({ id, url: tagUrl(id) }, 201)
+						: c.json({ error: "Pantry item not found" }, 404);
+				},
+			)
+
+			// Picked from a location tag's list: the same as scanning the item's own tag.
+			.post(
+				"/api/scan/:tagId/items/:itemId",
+				zValidator(
+					"param",
+					z.object({ tagId: TagIdSchema, itemId: ObjectIdSchema }),
+				),
+				async (c) => {
+					const { tagId, itemId } = c.req.valid("param");
+					const result = await scanLocationItem(
+						db,
+						c.get("householdId"),
+						tagId,
+						itemId,
+						c.get("userId"),
+					);
+					return result
+						? c.json(result)
+						: c.json({ error: "Not kept at this tag's location" }, 404);
+				},
+			)
+
+			// Where things are kept, A to Z, each with its tag.
+			.get("/api/locations", async (c) => {
+				return c.json(await getLocations(db, c.get("householdId")));
+			})
+
+			// A new location, with a tag to write onto its sticker.
+			.post(
+				"/api/locations",
+				zValidator("json", LocationInputSchema),
+				async (c) => {
+					try {
+						const location = await addLocation(
+							db,
+							c.get("householdId"),
+							c.req.valid("json").name,
+						);
+						return c.json(location, 201);
+					} catch (err) {
+						if (isDuplicate(err))
+							return c.json({ error: "That location already exists" }, 409);
+						throw err;
+					}
+				},
+			)
+
+			.patch(
+				"/api/locations/:locationId",
+				zValidator("param", LocationParamSchema),
+				zValidator("json", LocationInputSchema),
+				async (c) => {
+					try {
+						const found = await renameLocation(
+							db,
+							c.get("householdId"),
+							c.req.valid("param").locationId,
+							c.req.valid("json").name,
+						);
+						return found
+							? c.body(null, 204)
+							: c.json({ error: "Location not found" }, 404);
+					} catch (err) {
+						if (isDuplicate(err))
+							return c.json({ error: "That location already exists" }, 409);
+						throw err;
+					}
+				},
+			)
+
+			// Its items are kept nowhere, and its tags ask "What's this?" next scan.
+			.delete(
+				"/api/locations/:locationId",
+				zValidator("param", LocationParamSchema),
+				async (c) => {
+					const removed = await removeLocation(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").locationId,
+					);
+					return removed
+						? c.body(null, 204)
+						: c.json({ error: "Location not found" }, 404);
 				},
 			)
 

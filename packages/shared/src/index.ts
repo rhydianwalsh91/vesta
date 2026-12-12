@@ -7,6 +7,13 @@ export {
 	UpdateIngredientInputSchema,
 } from "./schemas/ingredient.js";
 export {
+	type Location,
+	type LocationEntry,
+	type LocationInput,
+	LocationInputSchema,
+	LocationSchema,
+} from "./schemas/location.js";
+export {
 	type PantryEntry,
 	type PantryItem,
 	type PantryItemInput,

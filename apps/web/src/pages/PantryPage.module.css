@@ -69,3 +69,12 @@
 .facts dd {
 	margin: 0;
 }
+
+/* Add tag and Delete side by side, sharing the width. Delete fills it alone
+   once the tag is showing. */
+.actions {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 12px;
+}

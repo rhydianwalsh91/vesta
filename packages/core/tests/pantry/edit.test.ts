@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { collections } from "../../src/db.js";
 import { assignTag } from "../../src/pantry/assignTag.js";
 import { getPantry } from "../../src/pantry/list.js";
+import { addLocation } from "../../src/pantry/locations.js";
 import { getPantryPhoto, setPantryPhoto } from "../../src/pantry/photo.js";
 import { removePantryItem } from "../../src/pantry/remove.js";
 import { updatePantryItem } from "../../src/pantry/update.js";
@@ -27,16 +28,17 @@ describe("updatePantryItem", () => {
 		expect(await getPantry(db(), "h1")).toMatchObject([{ status: "low" }]);
 	});
 
-	it("moves an item, and an empty location clears it", async () => {
+	it("moves an item, and an empty locationId clears it", async () => {
 		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+		const { id } = await addLocation(db(), "h1", "Cupboard");
 
-		await updatePantryItem(db(), "h1", oil.id, { location: "Cupboard" });
+		await updatePantryItem(db(), "h1", oil.id, { locationId: id });
 		expect(await getPantry(db(), "h1")).toMatchObject([
-			{ location: "Cupboard", status: "in" },
+			{ locationId: id, locationName: "Cupboard", status: "in" },
 		]);
 
-		await updatePantryItem(db(), "h1", oil.id, { location: "" });
-		expect((await getPantry(db(), "h1"))[0]).not.toHaveProperty("location");
+		await updatePantryItem(db(), "h1", oil.id, { locationId: "" });
+		expect((await getPantry(db(), "h1"))[0]).not.toHaveProperty("locationId");
 	});
 });
 

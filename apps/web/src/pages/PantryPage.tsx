@@ -5,16 +5,15 @@ import {
 	type Category,
 	type PantryEntry,
 	type PantryStatus,
-	tagUrl,
 } from "@vesta/shared";
 import { useRef, useState } from "react";
 import { client } from "../api";
+import { LocationSelect } from "../LocationSelect";
 import {
 	AisleIcon,
 	Alert,
 	Button,
 	Field,
-	Input,
 	List,
 	ListRow,
 	Page,
@@ -48,9 +47,9 @@ export function PantryPage() {
 	// shows each change once the pantry reloads, and shuts if it's deleted.
 	const [openId, setOpenId] = useState<string | null>(null);
 	const open = items?.find((item) => item.id === openId);
-	// Typed in, but their tag isn't on a sticker yet.
+	// Given a tag with "Add tag", but it isn't on a sticker yet.
 	const needTags = items?.filter((item) => item.earmarkedTagId) ?? [];
-	const tagged = items?.filter((item) => !item.earmarkedTagId) ?? [];
+	const rest = items?.filter((item) => !item.earmarkedTagId) ?? [];
 
 	return (
 		<Page title="Pantry">
@@ -64,9 +63,9 @@ export function PantryPage() {
 					<PantryList items={needTags} onOpen={setOpenId} />
 				</Section>
 			)}
-			{tagged.length > 0 && (
-				<Section title="Tagged">
-					<PantryList items={tagged} onOpen={setOpenId} />
+			{rest.length > 0 && (
+				<Section title="Items">
+					<PantryList items={rest} onOpen={setOpenId} />
 				</Section>
 			)}
 			<Sheet
@@ -104,8 +103,8 @@ function PantryList({
 								{LEFT[item.status]}
 							</span>
 						)}
-						{item.location && (
-							<span className={styles.location}>{item.location}</span>
+						{item.locationName && (
+							<span className={styles.location}>{item.locationName}</span>
 						)}
 					</button>
 				</ListRow>
@@ -144,7 +143,18 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
 	const itemParam = { param: { itemId: item.id } };
-	const tagId = item.earmarkedTagId;
+	// Most items don't need their own sticker (their location's tag lists them),
+
+	// so a tag is only made when you ask. Asking again before it's on a sticker
+	// gives the same one. It's then waiting for a sticker: "Needs a tag".
+	const addTag = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].tag.$post(itemParam);
+			if (!res.ok) throw new Error(`Adding a tag failed: ${res.status}`);
+			return (await res.json()).url;
+		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+	});
 
 	return (
 		<div className={styles.details}>
@@ -189,23 +199,19 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</dd>
 			</dl>
 
-			{/* Saves when you leave the box (Done on a phone, or Enter). Empty clears it. */}
+			{/* Locations are set up in Settings. "No location" sends "", which clears it. */}
 			<Field label="Where it's kept">
-				<Input
-					defaultValue={item.location ?? ""}
-					placeholder="e.g. Cupboard"
-					enterKeyHint="done"
+				<LocationSelect
+					value={item.locationId ?? ""}
 					disabled={change.isPending}
-					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-					onBlur={(e) => {
-						const location = e.target.value.trim();
-						if (location !== (item.location ?? ""))
-							change.mutate(() =>
-								client.api.pantry[":itemId"].$patch({
-									...itemParam,
-									json: { location },
-								}),
-							);
+					onChange={(e) => {
+						const locationId = e.target.value; // read now, as below
+						change.mutate(() =>
+							client.api.pantry[":itemId"].$patch({
+								...itemParam,
+								json: { locationId },
+							}),
+						);
 					}}
 				/>
 			</Field>
@@ -257,29 +263,37 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</Select>
 			</Field>
 
-			{tagId && (
-				<TagUrl url={tagUrl(tagId)}>
+			{addTag.data && (
+				<TagUrl url={addTag.data}>
 					Then scan the sticker to finish setting it up.
 				</TagUrl>
 			)}
 			{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
-			{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
-			<Button
-				variant="danger"
-				disabled={change.isPending}
-				onClick={() => {
-					if (
-						window.confirm(
-							`Delete ${item.name}? Its tags will ask what they are next time you scan them.`,
+			{addTag.isError && <Alert>Couldn't add a tag. Try again.</Alert>}
+			<div className={styles.actions}>
+				{!addTag.data && (
+					<Button disabled={addTag.isPending} onClick={() => addTag.mutate()}>
+						Add tag
+					</Button>
+				)}
+				{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
+				<Button
+					variant="danger"
+					disabled={change.isPending}
+					onClick={() => {
+						if (
+							window.confirm(
+								`Delete ${item.name}? Its tags will ask what they are next time you scan them.`,
+							)
 						)
-					)
-						change.mutate(() =>
-							client.api.pantry[":itemId"].$delete(itemParam),
-						);
-				}}
-			>
-				Delete
-			</Button>
+							change.mutate(() =>
+								client.api.pantry[":itemId"].$delete(itemParam),
+							);
+					}}
+				>
+					Delete
+				</Button>
+			</div>
 		</div>
 	);
 }
