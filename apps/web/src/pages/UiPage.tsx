@@ -11,6 +11,7 @@ import {
 	Field,
 	Form,
 	HomeIcon,
+	InfoIcon,
 	Input,
 	List,
 	ListRow,
@@ -18,6 +19,7 @@ import {
 	Page,
 	PantryIcon,
 	PlusIcon,
+	ScanIcon,
 	Section,
 	Select,
 	Sheet,
@@ -35,7 +37,14 @@ export function UiPage() {
 	const [sheetOpen, setSheetOpen] = useState(false);
 
 	return (
-		<Page title="Components">
+		<Page
+			title="Components"
+			action={
+				<Button variant="ghost" icon aria-label="About this page">
+					<InfoIcon />
+				</Button>
+			}
+		>
 			<p>
 				Every component in <code>src/ui</code>, grouped by folder. Page is this
 				whole page; each block is a Section.
@@ -100,6 +109,16 @@ export function UiPage() {
 					<ListRow>Plain row</ListRow>
 					<ListRow trailing="Cupboard">With trailing text</ListRow>
 					<ListRow
+						actions={
+							<>
+								<Button variant="primary">Restocked</Button>
+								<Button variant="danger">Remove</Button>
+							</>
+						}
+					>
+						Swipe left for actions
+					</ListRow>
+					<ListRow
 						trailing={
 							<>
 								× {qty}
@@ -129,9 +148,11 @@ export function UiPage() {
 			<Section title="Icons">
 				<div className={styles.row}>
 					<HomeIcon />
+					<InfoIcon />
 					<PantryIcon />
 					<PlusIcon />
 					<ShoppingIcon />
+					<ScanIcon />
 					<MoreIcon />
 					<CloseIcon />
 				</div>

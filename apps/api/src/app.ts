@@ -10,21 +10,29 @@ import {
 	getLocations,
 	getPantry,
 	getPantryPhoto,
+	linkBarcode,
+	lookupBarcode,
 	removeEntry,
 	removeLocation,
 	removePantryItem,
 	renameLocation,
 	reserveTag,
+	restockChecked,
+	restockEntry,
 	scan,
+	scanBarcode,
 	scanLocationItem,
 	setIngredientCategory,
 	setPantryPhoto,
+	shopPantryItem,
 	TagAlreadyAssignedError,
 	updateEntry,
 	updatePantryItem,
 } from "@vesta/core";
 import {
 	AddEntryInputSchema,
+	BarcodeSchema,
+	LinkBarcodeInputSchema,
 	LocationInputSchema,
 	PantryItemInputSchema,
 	TagIdSchema,
@@ -55,8 +63,9 @@ const PhotoHeaderSchema = z.object({
 export type Auth = { householdId: string; userId: string };
 
 // Routes are chained so the return type records every route; the web app's
-// typed client (hono/client) is built from AppType.
-export function createApp(db: Db, auth: Auth) {
+// typed client (hono/client) is built from AppType. Tests swap lookup for a
+// fake, so they never call Open Food Facts.
+export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 	return (
 		new Hono<{ Variables: Auth }>()
 			// Ensures that all API endpoints have the correct auth
@@ -109,6 +118,58 @@ export function createApp(db: Db, auth: Auth) {
 						c.get("userId"),
 					);
 					return c.json(result); // "unregistered" is a normal answer, not an error
+				},
+			)
+
+			// "Add to shopping list" on an item's sheet.
+			.post(
+				"/api/pantry/:itemId/shop",
+				zValidator("param", ItemParamSchema),
+				async (c) => {
+					const result = await shopPantryItem(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+						c.get("userId"),
+					);
+					return result
+						? c.json(result)
+						: c.json({ error: "Pantry item not found" }, 404);
+				},
+			)
+
+			// A scanned barcode: your item with it, or what it might be. A GET: it
+			// changes nothing (the lookup's answer isn't saved).
+			.get(
+				"/api/barcodes/:barcode",
+				zValidator("param", z.object({ barcode: BarcodeSchema })),
+				async (c) => {
+					return c.json(
+						await scanBarcode(
+							db,
+							c.get("householdId"),
+							c.req.valid("param").barcode,
+							lookup,
+						),
+					);
+				},
+			)
+
+			// Say what an unknown barcode is: one of your items, or a new one.
+			.post(
+				"/api/barcodes/:barcode",
+				zValidator("param", z.object({ barcode: BarcodeSchema })),
+				zValidator("json", LinkBarcodeInputSchema),
+				async (c) => {
+					const item = await linkBarcode(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").barcode,
+						c.req.valid("json"),
+					);
+					return item
+						? c.json(item, 201)
+						: c.json({ error: "Pantry item not found" }, 404);
 				},
 			)
 
@@ -275,6 +336,22 @@ export function createApp(db: Db, auth: Auth) {
 				},
 			)
 
+			// Swiped "Restocked": off the list, and the pantry has plenty of it again.
+			.post(
+				"/api/shopping/entries/:entryId/restock",
+				zValidator("param", EntryParamSchema),
+				async (c) => {
+					const found = await restockEntry(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").entryId,
+					);
+					return found
+						? c.body(null, 204)
+						: c.json({ error: "Entry not found" }, 404);
+				},
+			)
+
 			// Type an item onto the list. Already there and unticked? Its qty goes up.
 			.post(
 				"/api/shopping/entries",
@@ -289,6 +366,12 @@ export function createApp(db: Db, auth: Auth) {
 					return c.json(result, 201);
 				},
 			)
+
+			// Back from the shop: everything ticked comes off, and has plenty again.
+			.post("/api/shopping/checked/restock", async (c) => {
+				await restockChecked(db, c.get("householdId"));
+				return c.body(null, 204);
+			})
 
 			// Done shopping: remove everything ticked.
 			.delete("/api/shopping/checked", async (c) => {
@@ -314,7 +397,7 @@ export function createApp(db: Db, auth: Auth) {
 				},
 			)
 
-			// Say how much of an item is left, or where it's kept.
+			// Say how much of an item is left (low or out puts it on the list), or where it's kept.
 			.patch(
 				"/api/pantry/:itemId",
 				zValidator("param", ItemParamSchema),
@@ -325,6 +408,7 @@ export function createApp(db: Db, auth: Auth) {
 						c.get("householdId"),
 						c.req.valid("param").itemId,
 						c.req.valid("json"),
+						c.get("userId"),
 					);
 					return found
 						? c.body(null, 204)

@@ -8,16 +8,19 @@ import {
 import { useState } from "react";
 import { client } from "../api";
 import {
+	AisleIcon,
 	Alert,
 	Button,
 	Checkbox,
 	Field,
+	InfoIcon,
 	List,
 	ListRow,
 	MoreIcon,
 	Page,
 	Section,
 	Select,
+	Sheet,
 	Stepper,
 } from "../ui";
 import styles from "./ListPage.module.css";
@@ -37,41 +40,99 @@ export function ListPage() {
 		isError,
 	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
 	const ticked = entries?.filter((entry) => entry.checked).length ?? 0;
+	const [help, setHelp] = useState(false);
 
 	return (
-		<Page title="Shopping list">
+		<Page
+			title="Shopping list"
+			action={
+				<Button
+					variant="ghost"
+					icon
+					aria-label="How to use the shopping list"
+					onClick={() => setHelp(true)}
+				>
+					<InfoIcon />
+				</Button>
+			}
+		>
 			{isPending && <p>Loading…</p>}
 			{isError && <Alert>Couldn't load the list.</Alert>}
 			{entries?.length === 0 && <p>Nothing to buy.</p>}
 			{entries && <Aisles entries={entries} />}
-			{ticked > 0 && <ClearTicked count={ticked} />}
+			{ticked > 0 && <TickedActions count={ticked} />}
+			<Sheet open={help} onClose={() => setHelp(false)} title="Using the list">
+				<ul className={styles.help}>
+					<li>Tick things off as they go in the trolley.</li>
+					<li>
+						Swipe an item left: <strong>Restocked</strong> takes it off and sets
+						it back to plenty in the pantry. <strong>Remove</strong> just takes
+						it off.
+					</li>
+					<li>
+						Back home, <strong>Restock</strong> or <strong>Clear</strong> does
+						the same for everything ticked at once.
+					</li>
+					<li>••• changes how many, or which aisle it's in.</li>
+					<li>
+						Marking something Low or Out in the Pantry puts it here
+						automatically.
+					</li>
+				</ul>
+			</Sheet>
 		</Page>
 	);
 }
 
-// Done shopping: one tap removes everything ticked, after a quick "are you sure".
-function ClearTicked({ count }: { count: number }) {
+// Done shopping, for everything ticked at once, after a quick "are you sure".
+// Restock: you bought them, so the pantry has plenty again. Clear: just off the list.
+function TickedActions({ count }: { count: number }) {
 	const queryClient = useQueryClient();
 	const { mutate, isPending, isError } = useMutation({
-		mutationFn: async () => {
-			const res = await client.api.shopping.checked.$delete();
+		mutationFn: async (
+			send: () => Promise<{ ok: boolean; status: number }>,
+		) => {
+			const res = await send();
 			if (!res.ok) throw new Error(`Clearing ticked failed: ${res.status}`);
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+			]),
 	});
 	const items = count === 1 ? "1 ticked item" : `${count} ticked items`;
 
 	return (
 		<>
-			<Button
-				disabled={isPending}
-				onClick={() => {
-					if (window.confirm(`Clear ${items} from the list?`)) mutate();
-				}}
-			>
-				Clear ticked ({count})
-			</Button>
-			{isError && <Alert>Couldn't clear the ticked items.</Alert>}
+			<div className={styles.ticked}>
+				<Button
+					variant="primary"
+					disabled={isPending}
+					onClick={() => {
+						if (
+							window.confirm(
+								`Restock ${items}? They come off the list and go back to plenty in the pantry.`,
+							)
+						)
+							mutate(() => client.api.shopping.checked.restock.$post());
+					}}
+				>
+					Restock ({count})
+				</Button>
+				<Button
+					disabled={isPending}
+					onClick={() => {
+						if (window.confirm(`Clear ${items} from the list?`))
+							mutate(() => client.api.shopping.checked.$delete());
+					}}
+				>
+					Clear ({count})
+				</Button>
+			</div>
+			{isError && (
+				<Alert>Couldn't do that to the ticked items. Try again.</Alert>
+			)}
 		</>
 	);
 }
@@ -105,9 +166,18 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 				throw new Error(`Saving ${entry.name} failed: ${res.status}`);
 		},
 		// Returning the refetch keeps isPending true until the new list arrives.
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+		// The pantry too: Restocked changes how much is left there.
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+			]),
 	});
 	const entryParam = { param: { entryId: entry.id } };
+	const remove = () =>
+		change.mutate(() =>
+			client.api.shopping.entries[":entryId"].$delete(entryParam),
+		);
 	const patchEntry = (json: { checked?: boolean; qty?: number }) =>
 		change.mutate(() =>
 			client.api.shopping.entries[":entryId"].$patch({ ...entryParam, json }),
@@ -115,6 +185,26 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 
 	return (
 		<ListRow
+			actions={
+				<>
+					<Button
+						variant="primary"
+						disabled={change.isPending}
+						onClick={() =>
+							change.mutate(() =>
+								client.api.shopping.entries[":entryId"].restock.$post(
+									entryParam,
+								),
+							)
+						}
+					>
+						Restocked
+					</Button>
+					<Button variant="danger" disabled={change.isPending} onClick={remove}>
+						Remove
+					</Button>
+				</>
+			}
 			trailing={
 				<>
 					× {entry.qty}
@@ -145,13 +235,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 									<Button
 										variant="danger"
 										disabled={change.isPending}
-										onClick={() =>
-											change.mutate(() =>
-												client.api.shopping.entries[":entryId"].$delete(
-													entryParam,
-												),
-											)
-										}
+										onClick={remove}
 									>
 										Remove
 									</Button>
@@ -193,6 +277,10 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 				disabled={change.isPending}
 				onChange={(e) => patchEntry({ checked: e.target.checked })}
 			>
+				{/* The same icon as its pantry row, so the two lists look alike. */}
+				<span className={styles.icon}>
+					<AisleIcon aisle={entry.category} />
+				</span>
 				{entry.checked ? <s>{entry.name}</s> : entry.name}
 			</Checkbox>
 		</ListRow>

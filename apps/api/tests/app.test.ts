@@ -259,6 +259,24 @@ describe("app", () => {
 		expect(await getShopping()).toMatchObject([{ name: "Milk" }]);
 	});
 
+	it("POST /api/shopping/checked/restock clears ticked entries and sets them to plenty", async () => {
+		const id = await seedEntry(); // Olive oil, from a scan
+		await send("POST", "/api/shopping/entries", { name: "Milk" });
+		const [oil] = await (
+			await createApp(db(), auth).request("/api/pantry")
+		).json();
+		await send("PATCH", `/api/pantry/${oil.id}`, { status: "low" });
+		await patch(id, { checked: true });
+
+		const res = await send("POST", "/api/shopping/checked/restock");
+
+		expect(res.status).toBe(204);
+		expect(await getShopping()).toMatchObject([{ name: "Milk" }]);
+		expect(
+			await (await createApp(db(), auth).request("/api/pantry")).json(),
+		).toMatchObject([{ name: "Olive oil", status: "in" }]);
+	});
+
 	it("PATCH /api/ingredients/:id moves its entries to that aisle", async () => {
 		const added = await (
 			await send("POST", "/api/shopping/entries", { name: "Milk" })
@@ -441,5 +459,63 @@ describe("app", () => {
 		});
 		// The item's own tag isn't a location's.
 		expect((await post(`/api/scan/abc234/items/${rice.id}`)).status).toBe(404);
+	});
+
+	it("barcodes: unknown, then said what it is, then known; its sheet adds it to the list", async () => {
+		const product = {
+			barcode: "5000157024671",
+			name: "Beanz",
+			genericName: "Baked beans in tomato sauce",
+			categories: [],
+		};
+		const app = createApp(db(), auth, async () => product);
+		const get = async () =>
+			(await app.request("/api/barcodes/5000157024671")).json();
+
+		expect(await get()).toMatchObject({ result: "unknown", product });
+		const linked = await app.request("/api/barcodes/5000157024671", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ name: "Baked beans" }),
+		});
+		expect(linked.status).toBe(201);
+		const item = await linked.json();
+		expect(await get()).toMatchObject({
+			result: "known",
+			item: { id: item.id },
+		});
+
+		expect(
+			await (await post(`/api/pantry/${item.id}/shop`)).json(),
+		).toMatchObject({
+			result: "added",
+			entry: { name: "Baked beans", pantryItemId: item.id },
+		});
+		expect((await post(`/api/pantry/${"0".repeat(24)}/shop`)).status).toBe(404);
+	});
+
+	it("barcodes: refuses something that isn't one", async () => {
+		const res = await createApp(db(), auth, async () => null).request(
+			"/api/barcodes/12ab",
+		);
+		expect(res.status).toBe(400);
+	});
+
+	it("low puts it on the list; swiping Restocked takes it off and sets it to plenty", async () => {
+		const { id } = await assignTag(db(), "h1", "abc234", { name: "Rice" });
+		expect(
+			(await send("PATCH", `/api/pantry/${id}`, { status: "low" })).status,
+		).toBe(204);
+		const [entry] = await getShopping();
+		expect(entry).toMatchObject({ name: "Rice", qty: 1 });
+
+		const restock = () =>
+			send("POST", `/api/shopping/entries/${entry.id}/restock`);
+		expect((await restock()).status).toBe(204);
+		expect(await getShopping()).toEqual([]);
+		expect(
+			await (await createApp(db(), auth).request("/api/pantry")).json(),
+		).toMatchObject([{ status: "in" }]);
+		expect((await restock()).status).toBe(404);
 	});
 });

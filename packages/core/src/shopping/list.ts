@@ -7,6 +7,7 @@ import {
 import { type Db, ObjectId } from "mongodb";
 import { collections } from "../db.js";
 import { findOrCreateIngredient } from "../ingredients.js";
+import { restockIngredients } from "../pantry/update.js";
 import { addToList } from "./addToList.js";
 
 // The list in aisle order, each entry with its aisle attached.
@@ -93,4 +94,37 @@ export async function removeEntry(
 		{ $pull: { entries: { id: entryId } } },
 	);
 	return r.modifiedCount === 1;
+}
+
+// Swiped "Restocked": off the list, and the pantry has plenty of it again
+// (every item of that ingredient, typed or scanned). False if it's not on the list.
+export async function restockEntry(
+	db: Db,
+	householdId: string,
+	entryId: string,
+): Promise<boolean> {
+	const list = await collections(db).shoppingLists.findOneAndUpdate(
+		{ householdId, status: "active", "entries.id": entryId },
+		{ $pull: { entries: { id: entryId } } },
+	);
+	const entry = list?.entries.find((e) => e.id === entryId);
+	if (!entry) return false;
+	await restockIngredients(db, householdId, [entry.ingredientId]);
+	return true;
+}
+
+// Back from the shop: everything ticked comes off the list, and the pantry has
+// plenty of it again. The pull and the read are one step, so an item ticked
+// meanwhile is either cleared and restocked, or left alone.
+export async function restockChecked(db: Db, householdId: string) {
+	const list = await collections(db).shoppingLists.findOneAndUpdate(
+		{ householdId, status: "active" },
+		{ $pull: { entries: { checked: true } } },
+	);
+	const bought = list?.entries.filter((e) => e.checked) ?? [];
+	await restockIngredients(
+		db,
+		householdId,
+		bought.map((e) => e.ingredientId),
+	);
 }

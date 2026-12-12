@@ -1,4 +1,4 @@
-/* The edit panel under a row. Indented to line up with the item's name
+/* The edit panel under a row. Indented to line up with the item's icon
    (24px checkbox + 12px gap), so it reads as belonging to that row. */
 .editor {
 	display: grid;
@@ -12,4 +12,29 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
+}
+
+/* How to use the list, in its sheet: a list with room between the points. */
+.help {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+	padding-left: 20px;
+	line-height: 1.4;
+}
+
+/* Restock | Clear for the ticked items, side by side, sharing the width. */
+.ticked {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+
+.icon {
+	display: flex;
+}
+
+/* A ticked row fades back (ListRow does the text); its icon fades too. */
+label:has(input:checked) .icon {
+	opacity: 0.5;
 }

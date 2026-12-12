@@ -14,7 +14,9 @@ export {
 	Archive as PantryIcon,
 	Ellipsis as MoreIcon,
 	House as HomeIcon,
+	Info as InfoIcon,
 	Plus as PlusIcon,
+	ScanBarcode as ScanIcon,
 	ShoppingCart as ShoppingIcon,
 	X as CloseIcon,
 } from "lucide-react";
