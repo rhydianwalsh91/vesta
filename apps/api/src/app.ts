@@ -14,6 +14,7 @@ import {
 	removeLocation,
 	removePantryItem,
 	renameLocation,
+	reserveTag,
 	scan,
 	scanLocationItem,
 	setIngredientCategory,
@@ -81,7 +82,7 @@ export function createApp(db: Db, auth: Auth) {
 				return c.json(await getPantry(db, c.get("householdId")));
 			})
 
-			// Type an item into the pantry. It comes with an earmarked tag to write later.
+			// Type an item into the pantry. No tag until its sheet's "Add tag".
 			.post(
 				"/api/pantry",
 				zValidator("json", PantryItemInputSchema),
@@ -108,6 +109,22 @@ export function createApp(db: Db, auth: Auth) {
 						c.get("userId"),
 					);
 					return c.json(result); // "unregistered" is a normal answer, not an error
+				},
+			)
+
+			// "Add tag" on an item's sheet: its earmarked tag, made the first time.
+			.post(
+				"/api/pantry/:itemId/tag",
+				zValidator("param", ItemParamSchema),
+				async (c) => {
+					const id = await reserveTag(
+						db,
+						c.get("householdId"),
+						c.req.valid("param").itemId,
+					);
+					return id
+						? c.json({ id, url: tagUrl(id) }, 201)
+						: c.json({ error: "Pantry item not found" }, 404);
 				},
 			)
 

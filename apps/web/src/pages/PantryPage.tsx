@@ -5,7 +5,6 @@ import {
 	type Category,
 	type PantryEntry,
 	type PantryStatus,
-	tagUrl,
 } from "@vesta/shared";
 import { useRef, useState } from "react";
 import { client } from "../api";
@@ -48,9 +47,9 @@ export function PantryPage() {
 	// shows each change once the pantry reloads, and shuts if it's deleted.
 	const [openId, setOpenId] = useState<string | null>(null);
 	const open = items?.find((item) => item.id === openId);
-	// Typed in, but their tag isn't on a sticker yet.
+	// Given a tag with "Add tag", but it isn't on a sticker yet.
 	const needTags = items?.filter((item) => item.earmarkedTagId) ?? [];
-	const tagged = items?.filter((item) => !item.earmarkedTagId) ?? [];
+	const rest = items?.filter((item) => !item.earmarkedTagId) ?? [];
 
 	return (
 		<Page title="Pantry">
@@ -64,9 +63,9 @@ export function PantryPage() {
 					<PantryList items={needTags} onOpen={setOpenId} />
 				</Section>
 			)}
-			{tagged.length > 0 && (
-				<Section title="Tagged">
-					<PantryList items={tagged} onOpen={setOpenId} />
+			{rest.length > 0 && (
+				<Section title="Items">
+					<PantryList items={rest} onOpen={setOpenId} />
 				</Section>
 			)}
 			<Sheet
@@ -144,7 +143,6 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
 	const itemParam = { param: { itemId: item.id } };
-	const tagId = item.earmarkedTagId;
 
 	return (
 		<div className={styles.details}>
@@ -253,11 +251,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</Select>
 			</Field>
 
-			{tagId && (
-				<TagUrl url={tagUrl(tagId)}>
-					Then scan the sticker to finish setting it up.
-				</TagUrl>
-			)}
+			<AddTag itemId={item.id} />
 			{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
 			{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
 			<Button
@@ -277,5 +271,41 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				Delete
 			</Button>
 		</div>
+	);
+}
+
+// Most items don't need their own sticker (their location's tag lists them),
+// so a tag is only made when you ask. Asking again before it's on a sticker
+// shows the same one.
+function AddTag({ itemId }: { itemId: string }) {
+	const queryClient = useQueryClient();
+	const {
+		mutate,
+		data: url,
+		isPending,
+		isError,
+	} = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].tag.$post({
+				param: { itemId },
+			});
+			if (!res.ok) throw new Error(`Adding a tag failed: ${res.status}`);
+			return (await res.json()).url;
+		},
+		// It's waiting for a sticker now, so it moves to "Needs a tag".
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+	});
+
+	if (url)
+		return (
+			<TagUrl url={url}>Then scan the sticker to finish setting it up.</TagUrl>
+		);
+	return (
+		<>
+			<Button disabled={isPending} onClick={() => mutate()}>
+				Add tag
+			</Button>
+			{isError && <Alert>Couldn't add a tag. Try again.</Alert>}
+		</>
 	);
 }

@@ -93,7 +93,7 @@ function ShoppingForm() {
 }
 
 // Like the shopping one, but the location stays after each add, since a batch
-// is often one cupboard. Each item gets an earmarked tag to write later.
+// is often one cupboard. No tag: add one from the item's sheet if it needs it.
 function PantryForm() {
 	const queryClient = useQueryClient();
 	const [name, setName] = useState("");
@@ -145,7 +145,7 @@ function PantryForm() {
 }
 
 // A blank tag for a sticker you write now and name later: its first scan asks
-// what it's on. (Items added to the pantry get their own tag already.)
+// what it's on. (For an item already in the pantry, use "Add tag" on its sheet.)
 function NewTag() {
 	const {
 		mutate,

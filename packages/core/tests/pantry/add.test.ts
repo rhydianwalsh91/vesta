@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { collections } from "../../src/db.js";
 import { addPantryItem } from "../../src/pantry/add.js";
 import { assignTag } from "../../src/pantry/assignTag.js";
+import { reserveTag } from "../../src/pantry/createTag.js";
 import { getPantry } from "../../src/pantry/list.js";
 import { addLocation } from "../../src/pantry/locations.js";
 import { removePantryItem } from "../../src/pantry/remove.js";
@@ -12,7 +13,7 @@ import { useTestDb } from "../helpers.js";
 const db = useTestDb();
 
 describe("addPantryItem", () => {
-	it("saves the item with an earmarked tag that the pantry shows", async () => {
+	it("saves the item without a tag", async () => {
 		const cupboard = await addLocation(db(), "h1", "Cupboard");
 		const item = await addPantryItem(db(), "h1", {
 			name: "Olive oil",
@@ -20,17 +21,31 @@ describe("addPantryItem", () => {
 		});
 
 		expect(item).toMatchObject({ name: "Olive oil", locationId: cupboard.id });
-		expect(item.earmarkedTagId).toMatch(/^[a-z0-9]{6}$/);
+		const [entry] = await getPantry(db(), "h1");
+		expect(entry).toMatchObject({ ...item, locationName: "Cupboard" });
+		expect(entry).not.toHaveProperty("earmarkedTagId");
+		// Only the location's own tag.
+		expect(await collections(db()).tags.countDocuments()).toBe(1);
+	});
+
+	it("reserves one tag on request, the same one until it's on a sticker", async () => {
+		const item = await addPantryItem(db(), "h1", { name: "Olive oil" });
+
+		const tagId = await reserveTag(db(), "h1", item.id);
+		expect(tagId).toMatch(/^[a-z0-9]{6}$/);
+		expect(await reserveTag(db(), "h1", item.id)).toBe(tagId);
 		expect(await getPantry(db(), "h1")).toMatchObject([
-			{ ...item, locationName: "Cupboard" },
+			{ earmarkedTagId: tagId },
 		]);
+		expect(await reserveTag(db(), "h2", item.id)).toBeNull();
+
+		await scan(db(), "h1", tagId as string, "u1"); // stuck on
+		expect(await reserveTag(db(), "h1", item.id)).not.toBe(tagId);
 	});
 
 	it("first scan sets the tag up without adding to the list; the next one adds", async () => {
-		const { earmarkedTagId: tagId } = await addPantryItem(db(), "h1", {
-			name: "Olive oil",
-		});
-		if (!tagId) throw new Error("no earmarked tag");
+		const item = await addPantryItem(db(), "h1", { name: "Olive oil" });
+		const tagId = (await reserveTag(db(), "h1", item.id)) as string;
 
 		expect(await scan(db(), "h1", tagId, "u1")).toMatchObject({
 			result: "activated",
@@ -50,7 +65,7 @@ describe("addPantryItem", () => {
 
 	it("deleting the item frees its earmarked tag like any other", async () => {
 		const item = await addPantryItem(db(), "h1", { name: "Olive oil" });
-		const tagId = item.earmarkedTagId as string;
+		const tagId = (await reserveTag(db(), "h1", item.id)) as string;
 
 		await removePantryItem(db(), "h1", item.id);
 		expect(await scan(db(), "h1", tagId, "u1")).toMatchObject({

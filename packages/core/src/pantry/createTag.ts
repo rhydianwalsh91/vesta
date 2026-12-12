@@ -1,4 +1,4 @@
-import { type Db, MongoServerError } from "mongodb";
+import { type Db, MongoServerError, ObjectId } from "mongodb";
 import { collections } from "../db.js";
 
 // No 0/o or 1/l, so an ID can be read off a sticker. 32 characters, so
@@ -39,4 +39,26 @@ export async function createTag(
 		}
 	}
 	throw new Error("Couldn't find an unused tag ID");
+}
+
+// "Add tag" on an item's sheet: a tag earmarked for it, ready to write onto a
+// sticker. Until that sticker's first scan, asking again gives the same one.
+// Null when the item isn't in this household.
+export async function reserveTag(
+	db: Db,
+	householdId: string,
+	pantryItemId: string,
+): Promise<string | null> {
+	const { pantryItems, tags } = collections(db);
+	const item = await pantryItems.findOne(
+		{ _id: new ObjectId(pantryItemId), householdId },
+		{ projection: { _id: 1 } },
+	);
+	if (!item) return null;
+	const reserved = await tags.findOne({
+		householdId,
+		pantryItemId,
+		earmarked: true,
+	});
+	return reserved?._id ?? createTag(db, householdId, { pantryItemId });
 }

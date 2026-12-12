@@ -63,14 +63,19 @@ describe("app", () => {
 			body: JSON.stringify(body),
 		});
 
-	it("POST /api/pantry adds an item with an earmarked tag", async () => {
+	it("POST /api/pantry adds an item, and POST .../tag reserves its tag", async () => {
 		const { id } = await addLocation(db(), "h1", "Cupboard");
 		const res = await addToPantry({ name: "Olive oil", locationId: id });
 
 		expect(res.status).toBe(201);
 		const item = await res.json();
 		expect(item).toMatchObject({ name: "Olive oil", locationId: id });
-		expect(item.earmarkedTagId).toMatch(/^[a-z0-9]{6}$/);
+
+		const tag = await post(`/api/pantry/${item.id}/tag`);
+		expect(tag.status).toBe(201);
+		const { id: tagId, url } = await tag.json();
+		expect(url).toBe(`https://vesta.rwalsh.uk/t/${tagId}`);
+		expect((await post(`/api/pantry/${"0".repeat(24)}/tag`)).status).toBe(404);
 	});
 
 	it("POST /api/pantry rejects an empty name with 400", async () => {
