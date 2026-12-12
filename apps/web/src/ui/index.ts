@@ -15,6 +15,7 @@ export {
 	Ellipsis as MoreIcon,
 	House as HomeIcon,
 	Plus as PlusIcon,
+	ScanBarcode as ScanIcon,
 	ShoppingCart as ShoppingIcon,
 	X as CloseIcon,
 } from "lucide-react";

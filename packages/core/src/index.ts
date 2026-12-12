@@ -1,3 +1,4 @@
+export { lookupBarcode } from "./barcode/lookup.js";
 export { type Config, loadConfig } from "./config.js";
 export {
 	collections,
@@ -17,6 +18,11 @@ export {
 } from "./ingredients.js";
 export { addPantryItem } from "./pantry/add.js";
 export { assignTag, TagAlreadyAssignedError } from "./pantry/assignTag.js";
+export {
+	linkBarcode,
+	scanBarcode,
+	suggestItem,
+} from "./pantry/barcode.js";
 export { createTag, reserveTag } from "./pantry/createTag.js";
 export { getPantry } from "./pantry/list.js";
 export {
@@ -27,7 +33,7 @@ export {
 } from "./pantry/locations.js";
 export { getPantryPhoto, setPantryPhoto } from "./pantry/photo.js";
 export { removePantryItem } from "./pantry/remove.js";
-export { scan, scanLocationItem } from "./pantry/scan.js";
+export { scan, scanLocationItem, shopPantryItem } from "./pantry/scan.js";
 export { updatePantryItem } from "./pantry/update.js";
 export { addToList } from "./shopping/addToList.js";
 export {

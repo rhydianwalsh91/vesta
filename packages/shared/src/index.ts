@@ -1,5 +1,14 @@
 export { AISLES, CATEGORY_LABELS, type Category } from "./aisles.js";
 export {
+	type BarcodeScan,
+	BarcodeScanSchema,
+	BarcodeSchema,
+	type LinkBarcodeInput,
+	LinkBarcodeInputSchema,
+	type Product,
+	ProductSchema,
+} from "./schemas/barcode.js";
+export {
 	CategorySchema,
 	type Ingredient,
 	IngredientSchema,

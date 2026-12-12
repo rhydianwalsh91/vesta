@@ -4,11 +4,12 @@ import { collections, type PantryItemDoc } from "../db.js";
 import { findOrCreateIngredient } from "../ingredients.js";
 
 // Saves a new pantry item, and its ingredient if that's new too. The caller
-// links a tag to it.
+// links a tag to it, or gives the barcode it was scanned by.
 export async function insertPantryItem(
 	db: Db,
 	householdId: string,
 	input: PantryItemInput,
+	barcode?: string,
 ): Promise<PantryItemDoc> {
 	const ingredient = await findOrCreateIngredient(db, householdId, input.name);
 	const item: PantryItemDoc = {
@@ -17,6 +18,7 @@ export async function insertPantryItem(
 		ingredientId: ingredient._id.toHexString(),
 		name: input.name,
 		...(input.locationId && { locationId: input.locationId }),
+		...(barcode && { barcodes: [barcode] }),
 		status: "in",
 		schemaVersion: 1,
 	};

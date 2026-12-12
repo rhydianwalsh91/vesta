@@ -442,4 +442,44 @@ describe("app", () => {
 		// The item's own tag isn't a location's.
 		expect((await post(`/api/scan/abc234/items/${rice.id}`)).status).toBe(404);
 	});
+
+	it("barcodes: unknown, then said what it is, then known; its sheet adds it to the list", async () => {
+		const product = {
+			barcode: "5000157024671",
+			name: "Beanz",
+			genericName: "Baked beans in tomato sauce",
+			categories: [],
+		};
+		const app = createApp(db(), auth, async () => product);
+		const get = async () =>
+			(await app.request("/api/barcodes/5000157024671")).json();
+
+		expect(await get()).toMatchObject({ result: "unknown", product });
+		const linked = await app.request("/api/barcodes/5000157024671", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ name: "Baked beans" }),
+		});
+		expect(linked.status).toBe(201);
+		const item = await linked.json();
+		expect(await get()).toMatchObject({
+			result: "known",
+			item: { id: item.id },
+		});
+
+		expect(
+			await (await post(`/api/pantry/${item.id}/shop`)).json(),
+		).toMatchObject({
+			result: "added",
+			entry: { name: "Baked beans", pantryItemId: item.id },
+		});
+		expect((await post(`/api/pantry/${"0".repeat(24)}/shop`)).status).toBe(404);
+	});
+
+	it("barcodes: refuses something that isn't one", async () => {
+		const res = await createApp(db(), auth, async () => null).request(
+			"/api/barcodes/12ab",
+		);
+		expect(res.status).toBe(400);
+	});
 });

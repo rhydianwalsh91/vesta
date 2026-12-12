@@ -67,6 +67,7 @@ export async function ensureIndexes(db: Db) {
 	await c.pantryItems.createIndexes([
 		{ key: { householdId: 1, ingredientId: 1 } },
 		{ key: { householdId: 1, locationId: 1 } },
+		{ key: { householdId: 1, barcodes: 1 } },
 	]);
 	await c.tags.createIndexes([
 		{ key: { householdId: 1, pantryItemId: 1 } },

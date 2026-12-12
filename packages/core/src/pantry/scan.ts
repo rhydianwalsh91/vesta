@@ -79,6 +79,32 @@ export async function scanLocationItem(
 	return item && shopItem(db, householdId, item, tagId, userId);
 }
 
+// "Add to shopping list" on an item's sheet (where a known barcode opens).
+// Typed in, not scanned, so there's no "scanned" event. Null if it isn't yours.
+export async function shopPantryItem(
+	db: Db,
+	householdId: string,
+	itemId: string,
+	userId: string,
+): Promise<Shopped | null> {
+	const item = await collections(db).pantryItems.findOne({
+		_id: new ObjectId(itemId),
+		householdId,
+	});
+	if (!item) return null;
+	return addToList(
+		db,
+		householdId,
+		{
+			ingredientId: item.ingredientId,
+			name: item.name,
+			pantryItemId: item._id.toHexString(),
+			source: { kind: "manual" },
+		},
+		userId,
+	);
+}
+
 // Onto the shopping list (or one more of it), and a "scanned" event.
 async function shopItem(
 	db: Db,

@@ -9,6 +9,9 @@ export const PantryItemSchema = z.object({
 	ingredientId: z.string(),
 	name: z.string(),
 	locationId: z.string().optional(),
+	// Product barcodes that mean this item (any brand, any size). Each barcode
+	// belongs to one item per household.
+	barcodes: z.array(z.string()).optional(),
 	status: PantryStatusSchema,
 	schemaVersion: z.literal(1),
 });

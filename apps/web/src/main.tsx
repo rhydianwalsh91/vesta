@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { Layout } from "./Layout";
+import { BarcodePage } from "./pages/BarcodePage";
 import { HomePage } from "./pages/HomePage";
 import { ListPage } from "./pages/ListPage";
 import { PantryPage } from "./pages/PantryPage";
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
 						<Route path="/shopping" element={<ListPage />} />
 						<Route path="/pantry" element={<PantryPage />} />
 						<Route path="/t/:tagId" element={<ScanPage />} />
+						<Route path="/scan" element={<BarcodePage />} />
 						<Route path="/settings" element={<SettingsPage />} />
 						<Route path="/ui" element={<UiPage />} />
 					</Route>

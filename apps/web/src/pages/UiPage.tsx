@@ -18,6 +18,7 @@ import {
 	Page,
 	PantryIcon,
 	PlusIcon,
+	ScanIcon,
 	Section,
 	Select,
 	Sheet,
@@ -132,6 +133,7 @@ export function UiPage() {
 					<PantryIcon />
 					<PlusIcon />
 					<ShoppingIcon />
+					<ScanIcon />
 					<MoreIcon />
 					<CloseIcon />
 				</div>

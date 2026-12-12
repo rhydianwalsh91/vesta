@@ -5,6 +5,7 @@ import {
 	HomeIcon,
 	PantryIcon,
 	PlusIcon,
+	ScanIcon,
 	Sheet,
 	ShoppingIcon,
 	TabBar,
@@ -31,6 +32,9 @@ export function Layout() {
 				</TabLink>
 				<TabLink to="/shopping" icon={<ShoppingIcon />}>
 					Shopping
+				</TabLink>
+				<TabLink to="/scan" icon={<ScanIcon />}>
+					Scan
 				</TabLink>
 				<TabButton
 					icon={<PlusIcon />}

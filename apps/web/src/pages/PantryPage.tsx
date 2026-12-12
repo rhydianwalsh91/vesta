@@ -6,7 +6,8 @@ import {
 	type PantryEntry,
 	type PantryStatus,
 } from "@vesta/shared";
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { useSearchParams } from "react-router";
 import { client } from "../api";
 import { LocationSelect } from "../LocationSelect";
 import {
@@ -45,7 +46,11 @@ export function PantryPage() {
 	} = useQuery({ queryKey: ["pantry"], queryFn: fetchPantry });
 	// The item whose sheet is open. Found by id on every render, so the sheet
 	// shows each change once the pantry reloads, and shuts if it's deleted.
-	const [openId, setOpenId] = useState<string | null>(null);
+	// It's in the URL (?item=), so a scanned barcode can open its item here.
+	const [params, setParams] = useSearchParams();
+	const openId = params.get("item");
+	const setOpenId = (id: string | null) =>
+		setParams(id ? { item: id } : {}, { replace: true });
 	const open = items?.find((item) => item.id === openId);
 	// Given a tag with "Add tag", but it isn't on a sticker yet.
 	const needTags = items?.filter((item) => item.earmarkedTagId) ?? [];
@@ -144,7 +149,6 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	});
 	const itemParam = { param: { itemId: item.id } };
 	// Most items don't need their own sticker (their location's tag lists them),
-
 	// so a tag is only made when you ask. Asking again before it's on a sticker
 	// gives the same one. It's then waiting for a sticker: "Needs a tag".
 	const addTag = useMutation({
@@ -155,9 +159,34 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		},
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
+	// Where a scanned barcode lands, so it's first. No Undo: it's a tap you
+	// meant, not a phone brushing a sticker.
+	const shop = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].shop.$post(itemParam);
+			if (!res.ok) throw new Error(`Adding to the list failed: ${res.status}`);
+			return res.json();
+		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+	});
 
 	return (
 		<div className={styles.details}>
+			<Button
+				variant="primary"
+				disabled={shop.isPending}
+				onClick={() => shop.mutate()}
+			>
+				Add to shopping list
+			</Button>
+			{shop.data && (
+				<p role="status">
+					{shop.data.result === "added"
+						? "Added to the shopping list."
+						: `${shop.data.entry.qty} on the shopping list.`}
+				</p>
+			)}
+			{shop.isError && <Alert>Couldn't add it to the list. Try again.</Alert>}
 			{item.photoAt && (
 				<img
 					className={styles.photo}
