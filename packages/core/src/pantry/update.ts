@@ -49,14 +49,14 @@ export async function updatePantryItem(
 	return true;
 }
 
-// Bought more: every pantry item of this ingredient has plenty again.
-export async function restockIngredient(
+// Bought more: every pantry item of these ingredients has plenty again.
+export async function restockIngredients(
 	db: Db,
 	householdId: string,
-	ingredientId: string,
+	ingredientIds: string[],
 ) {
 	await collections(db).pantryItems.updateMany(
-		{ householdId, ingredientId },
+		{ householdId, ingredientId: { $in: ingredientIds } },
 		{ $set: { status: "in" } },
 	);
 }

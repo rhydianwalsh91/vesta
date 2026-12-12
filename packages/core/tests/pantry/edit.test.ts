@@ -7,7 +7,12 @@ import { addLocation } from "../../src/pantry/locations.js";
 import { getPantryPhoto, setPantryPhoto } from "../../src/pantry/photo.js";
 import { removePantryItem } from "../../src/pantry/remove.js";
 import { updatePantryItem } from "../../src/pantry/update.js";
-import { getList, restockEntry } from "../../src/shopping/list.js";
+import {
+	getList,
+	restockChecked,
+	restockEntry,
+	updateEntry,
+} from "../../src/shopping/list.js";
 import { useTestDb } from "../helpers.js";
 
 const db = useTestDb();
@@ -58,6 +63,23 @@ describe("low or out", () => {
 		expect(await getList(db(), "h1")).toEqual([]);
 		expect(await getPantry(db(), "h1")).toMatchObject([{ status: "in" }]);
 		expect(await restockEntry(db(), "h1", entry?.id as string)).toBe(false);
+	});
+
+	it("restocking the ticked ones clears them and sets them to plenty", async () => {
+		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
+		const rice = await assignTag(db(), "h1", "def567", { name: "Rice" });
+		for (const { id } of [oil, rice])
+			await updatePantryItem(db(), "h1", id, { status: "out" }, "u1");
+		const [oilEntry] = await getList(db(), "h1");
+		await updateEntry(db(), "h1", oilEntry?.id as string, { checked: true });
+
+		await restockChecked(db(), "h1");
+
+		expect(await getList(db(), "h1")).toMatchObject([{ name: "Rice" }]);
+		expect(await getPantry(db(), "h1")).toMatchObject([
+			{ name: "Olive oil", status: "in" },
+			{ name: "Rice", status: "out" },
+		]);
 	});
 
 	it("plenty, or just moving it, adds nothing", async () => {

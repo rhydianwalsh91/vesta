@@ -18,3 +18,10 @@
 	font-size: 14px;
 	color: var(--muted);
 }
+
+/* Restock | Clear for the ticked items, side by side, sharing the width. */
+.ticked {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}

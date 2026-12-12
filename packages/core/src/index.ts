@@ -34,13 +34,14 @@ export {
 export { getPantryPhoto, setPantryPhoto } from "./pantry/photo.js";
 export { removePantryItem } from "./pantry/remove.js";
 export { scan, scanLocationItem, shopPantryItem } from "./pantry/scan.js";
-export { restockIngredient, updatePantryItem } from "./pantry/update.js";
+export { restockIngredients, updatePantryItem } from "./pantry/update.js";
 export { addToList } from "./shopping/addToList.js";
 export {
 	addManualEntry,
 	clearChecked,
 	getList,
 	removeEntry,
+	restockChecked,
 	restockEntry,
 	updateEntry,
 } from "./shopping/list.js";

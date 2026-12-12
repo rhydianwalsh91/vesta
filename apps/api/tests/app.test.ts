@@ -259,6 +259,24 @@ describe("app", () => {
 		expect(await getShopping()).toMatchObject([{ name: "Milk" }]);
 	});
 
+	it("POST /api/shopping/checked/restock clears ticked entries and sets them to plenty", async () => {
+		const id = await seedEntry(); // Olive oil, from a scan
+		await send("POST", "/api/shopping/entries", { name: "Milk" });
+		const [oil] = await (
+			await createApp(db(), auth).request("/api/pantry")
+		).json();
+		await send("PATCH", `/api/pantry/${oil.id}`, { status: "low" });
+		await patch(id, { checked: true });
+
+		const res = await send("POST", "/api/shopping/checked/restock");
+
+		expect(res.status).toBe(204);
+		expect(await getShopping()).toMatchObject([{ name: "Milk" }]);
+		expect(
+			await (await createApp(db(), auth).request("/api/pantry")).json(),
+		).toMatchObject([{ name: "Olive oil", status: "in" }]);
+	});
+
 	it("PATCH /api/ingredients/:id moves its entries to that aisle", async () => {
 		const added = await (
 			await send("POST", "/api/shopping/entries", { name: "Milk" })

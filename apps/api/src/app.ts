@@ -17,6 +17,7 @@ import {
 	removePantryItem,
 	renameLocation,
 	reserveTag,
+	restockChecked,
 	restockEntry,
 	scan,
 	scanBarcode,
@@ -365,6 +366,12 @@ export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 					return c.json(result, 201);
 				},
 			)
+
+			// Back from the shop: everything ticked comes off, and has plenty again.
+			.post("/api/shopping/checked/restock", async (c) => {
+				await restockChecked(db, c.get("householdId"));
+				return c.body(null, 204);
+			})
 
 			// Done shopping: remove everything ticked.
 			.delete("/api/shopping/checked", async (c) => {

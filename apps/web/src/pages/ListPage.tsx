@@ -50,34 +50,60 @@ export function ListPage() {
 					Remove just takes it off.
 				</p>
 			)}
-			{ticked > 0 && <ClearTicked count={ticked} />}
+			{ticked > 0 && <TickedActions count={ticked} />}
 		</Page>
 	);
 }
 
-// Done shopping: one tap removes everything ticked, after a quick "are you sure".
-function ClearTicked({ count }: { count: number }) {
+// Done shopping, for everything ticked at once, after a quick "are you sure".
+// Restock: you bought them, so the pantry has plenty again. Clear: just off the list.
+function TickedActions({ count }: { count: number }) {
 	const queryClient = useQueryClient();
 	const { mutate, isPending, isError } = useMutation({
-		mutationFn: async () => {
-			const res = await client.api.shopping.checked.$delete();
+		mutationFn: async (
+			send: () => Promise<{ ok: boolean; status: number }>,
+		) => {
+			const res = await send();
 			if (!res.ok) throw new Error(`Clearing ticked failed: ${res.status}`);
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+			]),
 	});
 	const items = count === 1 ? "1 ticked item" : `${count} ticked items`;
 
 	return (
 		<>
-			<Button
-				disabled={isPending}
-				onClick={() => {
-					if (window.confirm(`Clear ${items} from the list?`)) mutate();
-				}}
-			>
-				Clear ticked ({count})
-			</Button>
-			{isError && <Alert>Couldn't clear the ticked items.</Alert>}
+			<div className={styles.ticked}>
+				<Button
+					variant="primary"
+					disabled={isPending}
+					onClick={() => {
+						if (
+							window.confirm(
+								`Restock ${items}? They come off the list and go back to plenty in the pantry.`,
+							)
+						)
+							mutate(() => client.api.shopping.checked.restock.$post());
+					}}
+				>
+					Restock ({count})
+				</Button>
+				<Button
+					disabled={isPending}
+					onClick={() => {
+						if (window.confirm(`Clear ${items} from the list?`))
+							mutate(() => client.api.shopping.checked.$delete());
+					}}
+				>
+					Clear ({count})
+				</Button>
+			</div>
+			{isError && (
+				<Alert>Couldn't do that to the ticked items. Try again.</Alert>
+			)}
 		</>
 	);
 }
