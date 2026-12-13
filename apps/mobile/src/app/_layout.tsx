@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { Stack, ThemeProvider } from "expo-router";
 import { AppState } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { navigationTheme } from "../theme";
 
 // One cache for the whole app; every useQuery reads from it.
@@ -16,12 +17,15 @@ AppState.addEventListener("change", (state) => {
 
 export default function RootLayout() {
 	return (
-		<QueryClientProvider client={queryClient}>
-			<ThemeProvider value={navigationTheme}>
-				<Stack>
-					<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-				</Stack>
-			</ThemeProvider>
-		</QueryClientProvider>
+		// Swipes and other gestures only work inside this.
+		<GestureHandlerRootView style={{ flex: 1 }}>
+			<QueryClientProvider client={queryClient}>
+				<ThemeProvider value={navigationTheme}>
+					<Stack>
+						<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+					</Stack>
+				</ThemeProvider>
+			</QueryClientProvider>
+		</GestureHandlerRootView>
 	);
 }

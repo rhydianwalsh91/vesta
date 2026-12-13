@@ -15,12 +15,14 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
+import * as Haptics from "expo-haptics";
 import { Color, router, Stack, useLocalSearchParams } from "expo-router";
 import { Storage } from "expo-sqlite/kv-store";
-import { SymbolView } from "expo-symbols";
-import { useRef, useState } from "react";
+import { type SFSymbol, SymbolView } from "expo-symbols";
+import { useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
+	type ColorValue,
 	Pressable,
 	ScrollView,
 	SectionList,
@@ -28,11 +30,16 @@ import {
 	Text,
 	View,
 } from "react-native";
+import Swipeable, {
+	type SwipeableMethods,
+	SwipeDirection,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SearchBarCommands } from "react-native-screens";
 import { AisleIcon } from "../../../AisleIcon";
 import { pantryQuery } from "../../../queries";
 import { accent, card, onAccent } from "../../../theme";
 import { useAisles } from "../../../useAisles";
+import { useItemActions } from "../../../useItemActions";
 
 const SORTS = {
 	az: { label: "A–Z", compare: (a, b) => a.name.localeCompare(b.name) },
@@ -263,27 +270,102 @@ function Row({
 	first: boolean;
 	last: boolean;
 }) {
+	const { shop, undo, del, remove } = useItemActions(item);
+	const swipe = useRef<SwipeableMethods>(null);
+	// "Added" shows under the row for a few seconds, with Undo.
+	useEffect(() => {
+		if (!shop.isSuccess) return;
+		const timer = setTimeout(shop.reset, 4000);
+		return () => clearTimeout(timer);
+	}, [shop.isSuccess, shop.reset]);
+
 	return (
-		<View style={[styles.row, first && styles.first, last && styles.last]}>
-			<AisleIcon icon={icon} />
-			<View style={styles.text}>
-				<Text style={styles.name} numberOfLines={1}>
-					{item.name}
-				</Text>
-				{where && (
-					<Text style={styles.where} numberOfLines={1}>
-						{where}
+		<Swipeable
+			ref={swipe}
+			containerStyle={[
+				styles.swipe,
+				first && styles.first,
+				last && styles.last,
+			]}
+			// The row covers the actions until it's swiped.
+			childrenContainerStyle={{ backgroundColor: card }}
+			// How far to drag before letting go does it (the actions are 96 wide).
+			leftThreshold={72}
+			rightThreshold={72}
+			renderLeftActions={() => (
+				<Action icon="cart.badge.plus" label="Add to list" color={accent} />
+			)}
+			renderRightActions={() => (
+				<Action icon="trash.fill" label="Delete" color={Color.ios.systemRed} />
+			)}
+			// Swiping far enough does the action, then the row slides back.
+			onSwipeableOpen={(direction) => {
+				swipe.current?.close();
+				if (direction === SwipeDirection.RIGHT) {
+					Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+					shop.mutate();
+				} else {
+					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+					remove();
+				}
+			}}
+		>
+			<View style={styles.row}>
+				<AisleIcon icon={icon} />
+				<View style={styles.text}>
+					<Text style={styles.name} numberOfLines={1}>
+						{item.name}
 					</Text>
-				)}
+					{where && (
+						<Text style={styles.where} numberOfLines={1}>
+							{where}
+						</Text>
+					)}
+				</View>
+				{item.status === "low" && <Text style={styles.low}>Low</Text>}
+				{item.status === "out" && <Text style={styles.out}>Out</Text>}
+				<SymbolView
+					name="chevron.right"
+					tintColor={Color.ios.tertiaryLabel}
+					size={14}
+					weight="semibold"
+				/>
 			</View>
-			{item.status === "low" && <Text style={styles.low}>Low</Text>}
-			{item.status === "out" && <Text style={styles.out}>Out</Text>}
-			<SymbolView
-				name="chevron.right"
-				tintColor={Color.ios.tertiaryLabel}
-				size={14}
-				weight="semibold"
-			/>
+			{shop.data && (
+				<View style={styles.status}>
+					<Text style={styles.statusText}>
+						{shop.data.result === "added"
+							? "Added to the shopping list"
+							: `${shop.data.entry.qty} on the shopping list`}
+					</Text>
+					<Pressable disabled={undo.isPending} onPress={() => undo.mutate()}>
+						<Text style={styles.undo}>Undo</Text>
+					</Pressable>
+				</View>
+			)}
+			{(shop.isError || undo.isError || del.isError) && (
+				<Text style={[styles.status, styles.error]}>
+					Couldn't do that. Try again.
+				</Text>
+			)}
+		</Swipeable>
+	);
+}
+
+// What a swipe reveals behind the row.
+function Action({
+	icon,
+	label,
+	color,
+}: {
+	icon: SFSymbol;
+	label: string;
+	color: ColorValue;
+}) {
+	return (
+		<View style={[styles.action, { backgroundColor: color }]}>
+			<SymbolView name={icon} tintColor="white" size={22} />
+			<Text style={styles.actionText}>{label}</Text>
 		</View>
 	);
 }
@@ -350,11 +432,28 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 12,
 		minHeight: 52,
-		marginHorizontal: 16,
 		paddingHorizontal: 16,
 		paddingVertical: 10,
-		backgroundColor: card,
 	},
+	// The card a row sits on; it clips the swipe actions to the card's corners.
+	swipe: { marginHorizontal: 16, overflow: "hidden", backgroundColor: card },
+	action: {
+		width: 96,
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 4,
+	},
+	actionText: { fontSize: 13, fontWeight: "600", color: "white" },
+	status: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		paddingHorizontal: 16,
+		paddingBottom: 10,
+		paddingLeft: 60,
+	},
+	statusText: { fontSize: 13, color: Color.ios.secondaryLabel },
+	undo: { fontSize: 13, fontWeight: "600", color: accent },
+	error: { fontSize: 13, color: Color.ios.systemRed },
 	first: {
 		borderTopLeftRadius: 16,
 		borderTopRightRadius: 16,
