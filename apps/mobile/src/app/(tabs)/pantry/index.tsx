@@ -1,3 +1,18 @@
+import {
+	Host,
+	Menu,
+	Section as MenuSection,
+	Text as MenuText,
+	Picker,
+} from "@expo/ui/swift-ui";
+import {
+	buttonBorderShape,
+	buttonStyle,
+	labelsHidden,
+	pickerStyle,
+	tag,
+	tint,
+} from "@expo/ui/swift-ui/modifiers";
 import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
 import { Color, router, Stack, useLocalSearchParams } from "expo-router";
@@ -88,6 +103,14 @@ export default function PantryScreen() {
 	const [sort, setSort] = useState(() =>
 		saved<Sort>("pantrySort", SORTS, "az"),
 	);
+	const chooseGrouping = (next: Grouping) => {
+		Storage.setItemSync("pantryGroup", next);
+		setGrouping(next);
+	};
+	const chooseSort = (next: Sort) => {
+		Storage.setItemSync("pantrySort", next);
+		setSort(next);
+	};
 	// Aisles in the order you walk the shop, like the list.
 	const byAisle = (item: PantryEntry): Section => ({
 		key: item.category,
@@ -131,38 +154,6 @@ export default function PantryScreen() {
 				onChangeText={(e) => setQuery(e.nativeEvent.text)}
 				onCancelButtonPress={() => setQuery("")}
 			/>
-			<Stack.Toolbar placement="right">
-				<Stack.Toolbar.Menu icon="line.3.horizontal.decrease">
-					<Stack.Toolbar.Menu inline title="Group by">
-						{(Object.keys(GROUPINGS) as Grouping[]).map((value) => (
-							<Stack.Toolbar.MenuAction
-								key={value}
-								isOn={grouping === value}
-								onPress={() => {
-									Storage.setItemSync("pantryGroup", value);
-									setGrouping(value);
-								}}
-							>
-								{GROUPINGS[value]}
-							</Stack.Toolbar.MenuAction>
-						))}
-					</Stack.Toolbar.Menu>
-					<Stack.Toolbar.Menu inline title="Sort">
-						{(Object.keys(SORTS) as Sort[]).map((value) => (
-							<Stack.Toolbar.MenuAction
-								key={value}
-								isOn={sort === value}
-								onPress={() => {
-									Storage.setItemSync("pantrySort", value);
-									setSort(value);
-								}}
-							>
-								{SORTS[value].label}
-							</Stack.Toolbar.MenuAction>
-						))}
-					</Stack.Toolbar.Menu>
-				</Stack.Toolbar.Menu>
-			</Stack.Toolbar>
 			<SectionList
 				contentInsetAdjustmentBehavior="automatic"
 				// Touching the list puts search away: just the keyboard once you've
@@ -183,6 +174,45 @@ export default function PantryScreen() {
 						showsHorizontalScrollIndicator={false}
 						contentContainerStyle={styles.chips}
 					>
+						{/* SwiftUI's own menu: Host sizes it to its button. */}
+						<Host matchContents>
+							<Menu
+								label={SORTS[sort].label}
+								systemImage="line.3.horizontal.decrease"
+								modifiers={[
+									buttonStyle("bordered"),
+									buttonBorderShape("capsule"),
+									tint(accent),
+								]}
+							>
+								<MenuSection title="Group by">
+									<Picker
+										selection={grouping}
+										onSelectionChange={chooseGrouping}
+										modifiers={[pickerStyle("inline"), labelsHidden()]}
+									>
+										{(Object.keys(GROUPINGS) as Grouping[]).map((value) => (
+											<MenuText key={value} modifiers={[tag(value)]}>
+												{GROUPINGS[value]}
+											</MenuText>
+										))}
+									</Picker>
+								</MenuSection>
+								<MenuSection title="Sort">
+									<Picker
+										selection={sort}
+										onSelectionChange={chooseSort}
+										modifiers={[pickerStyle("inline"), labelsHidden()]}
+									>
+										{(Object.keys(SORTS) as Sort[]).map((value) => (
+											<MenuText key={value} modifiers={[tag(value)]}>
+												{SORTS[value].label}
+											</MenuText>
+										))}
+									</Picker>
+								</MenuSection>
+							</Menu>
+						</Host>
 						{chip("all", "All")}
 						{chip("low", "Low")}
 						{chip("out", "Out")}
@@ -296,7 +326,7 @@ function Separator() {
 
 const styles = StyleSheet.create({
 	list: { paddingBottom: 32 },
-	chips: { gap: 8, paddingHorizontal: 16, paddingTop: 8 },
+	chips: { gap: 8, alignItems: "center", paddingHorizontal: 16, paddingTop: 8 },
 	chip: {
 		paddingHorizontal: 14,
 		paddingVertical: 7,
