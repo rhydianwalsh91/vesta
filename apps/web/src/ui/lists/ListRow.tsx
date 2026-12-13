@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import {
 	type MouseEvent,
 	type PointerEvent,
@@ -13,6 +14,8 @@ import styles from "./ListRow.module.css";
 // iOS Mail. leadingActions are off the left edge: swipe right. Tapping one
 // slides the row shut again. A keyboard reaches them with Tab.
 // onLongPress: press and hold (or right-click) for more, like a context menu.
+// layoutId: the row glides to wherever it next appears, even in another list
+// (a ticked item moving down to Done). Give it something unique, like an id.
 export function ListRow({
 	children,
 	trailing,
@@ -20,6 +23,7 @@ export function ListRow({
 	actions,
 	leadingActions,
 	onLongPress,
+	layoutId,
 }: {
 	children: ReactNode;
 	trailing?: ReactNode;
@@ -27,6 +31,7 @@ export function ListRow({
 	actions?: ReactNode;
 	leadingActions?: ReactNode;
 	onLongPress?: () => void;
+	layoutId?: string;
 }) {
 	const swipe = useRef<HTMLDivElement>(null);
 	const leading = useRef<HTMLDivElement>(null);
@@ -51,7 +56,13 @@ export function ListRow({
 		</div>
 	);
 	return (
-		<li className={styles.item}>
+		<motion.li
+			className={styles.item}
+			// position: slide only, never stretch (which would squash the text).
+			layout={layoutId ? "position" : undefined}
+			layoutId={layoutId}
+			transition={{ type: "spring", duration: 0.35, bounce: 0 }}
+		>
 			{actions || leadingActions ? (
 				<div ref={swipe} className={styles.swipe}>
 					{leadingActions && (
@@ -74,7 +85,7 @@ export function ListRow({
 				row
 			)}
 			{details && <div className={styles.details}>{details}</div>}
-		</li>
+		</motion.li>
 	);
 }
 
