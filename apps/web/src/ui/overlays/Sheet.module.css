@@ -1,37 +1,50 @@
-/* Pinned to the bottom of the screen, as wide as the page column. */
+/* The dialog fills the screen, see-through: .dim darkens the page and .panel
+   is the sheet itself, pinned to the bottom, as wide as the page column.
+   Sheet.tsx moves top and height to stay above the iPhone's keyboard; the
+   transition smooths the jump when the keyboard comes up. */
 .sheet {
-	margin: auto auto 0;
+	position: fixed;
+	top: 0;
+	left: 0;
 	width: 100%;
-	max-width: 32rem;
-	max-height: 85svh;
-	box-sizing: border-box;
+	height: 100%;
+	transition: height var(--duration) var(--ease);
+	max-width: none;
+	max-height: none;
+	margin: 0;
 	padding: 0;
-	/* An edge you can see in dark mode, where the sheet and page are both ink. */
-	border: 1px solid var(--border);
-	border-bottom: 0;
-	border-radius: 16px 16px 0 0;
-	background: var(--bg);
-	color: var(--text);
+	border: 0;
+	background: none;
+	color: var(--label);
+	overflow: hidden;
 }
 
+/* .dim does the darkening, so it can fade as the sheet is dragged. */
 .sheet::backdrop {
-	background: rgb(0 0 0 / 0.5);
+	background: none;
 }
 
-.sheet[open] {
-	animation: slide-up 0.2s ease-out;
+.dim {
+	position: absolute;
+	inset: 0;
+	background: rgb(0 0 0 / 0.35);
 }
 
-@keyframes slide-up {
-	from {
-		transform: translateY(100%);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.sheet[open] {
-		animation: none;
-	}
+/* The page colour, so the white lists inside stand out like iOS's grouped sheets. */
+.panel {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	max-width: 32rem;
+	/* Of the dialog: the screen, or what's left above the keyboard. */
+	max-height: 92%;
+	margin: 0 auto;
+	border-radius: var(--radius-card) var(--radius-card) 0 0;
+	background: var(--sheet);
+	box-shadow: var(--shadow-float);
 }
 
 /* Stop the page behind from scrolling while a sheet is open. */
@@ -39,21 +52,50 @@
 	overflow: hidden;
 }
 
-/* The bottom padding keeps the content clear of the iPhone's home indicator. */
-.content {
+/* The grabber and title: drag here to move the sheet. touch-action: none
+   stops iOS scrolling the page instead. */
+.handle {
+	flex: none;
 	display: grid;
-	gap: 16px;
-	padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+	padding: 0 var(--gutter);
+	touch-action: none;
+	cursor: grab;
+}
+
+/* A small pill that says the sheet can be dragged. */
+.grabber {
+	justify-self: center;
+	width: 36px;
+	height: 5px;
+	margin: 6px 0 10px;
+	border-radius: 3px;
+	background: var(--tertiary);
+	opacity: 0.5;
 }
 
 .header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: var(--space-1);
+	padding-bottom: var(--space-1);
 }
 
 .title {
 	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
+	outline: none;
+	font: var(--text-title);
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* Scrolls on its own; the bottom padding clears the home indicator. */
+.content {
+	display: grid;
+	align-content: start;
+	gap: var(--space-2);
+	padding: var(--space-1) var(--gutter)
+		calc(var(--space-3) + env(safe-area-inset-bottom));
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }

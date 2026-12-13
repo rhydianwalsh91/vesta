@@ -1,0 +1,69 @@
+/* 36px to see, 44px to tap (the ::after reaches 4px above and below). */
+.chip {
+	position: relative;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--label);
+	font: var(--text-subhead);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.chip::after {
+	content: "";
+	position: absolute;
+	inset: -4px 0;
+}
+
+.chip[aria-pressed="true"] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.chip svg {
+	width: 16px;
+	height: 16px;
+}
+
+.chip:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* Out to the screen's edges (past the page gutter), scrolling sideways. */
+.row {
+	display: flex;
+	min-width: 0;
+	border: 0;
+	gap: var(--space-1);
+	margin: 0 calc(-1 * var(--gutter));
+	padding: 4px var(--gutter);
+	/* Sideways only: overflow-x alone would let it scroll up and down too,
+	   by a pixel or two, wherever the chips come out a touch tall. */
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+
+/* fit: chips that don't fit wrap onto a second line, which is cut off. */
+.row[data-fit="true"] {
+	flex-wrap: wrap;
+	height: 44px;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 4px 0;
+	overflow: hidden;
+}
+
+.row::-webkit-scrollbar {
+	display: none;
+}

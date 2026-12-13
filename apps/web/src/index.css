@@ -1,80 +1,44 @@
+/* Tokens first: every value below comes from there. */
+@import "./ui/tokens.css";
+
 :root {
-	--ink: #000f08;
-	--sage: #4e6e5d;
-	--mint: #31e981;
-	--white: #ffffff;
-	--red: #a31621;
-	--orange: #d97706;
-
-	--bg: var(--white);
-	--text: var(--ink);
-	/* Page titles: ink, the dark mode background. */
-	--heading: var(--ink);
-	--muted: var(--sage);
-	--border: var(--sage);
-	--link: var(--sage);
-	/* Accent and danger are fills: mint is unreadable as text on white, red on ink. */
-	--accent: var(--mint);
-	--on-accent: var(--ink);
-	--danger: var(--red);
-	--on-danger: var(--white);
-	/* How much is left, as dots: at least 3:1 against the background. */
-	--low: var(--orange);
-	--out: var(--red);
-
-	font:
-		16px / 1.5 system-ui,
-		"Segoe UI",
-		Roboto,
-		sans-serif;
-	/* Light unless Settings says dark, whatever the phone is set to. Also sets
-	   native controls (checkboxes, pickers, scrollbars) to match. */
-	color-scheme: light;
-	color: var(--text);
-	background: var(--bg);
+	font: var(--text-body);
+	color: var(--label);
+	background: var(--page);
 	-webkit-font-smoothing: antialiased;
-}
-
-/* Dark mode, picked in Settings. index.html sets data-theme from what was saved. */
-:root[data-theme="dark"] {
-	color-scheme: dark;
-	--bg: var(--ink);
-	--text: var(--white);
-	--heading: var(--white);
-	/* Sage on ink is only 3.5:1, so muted text uses a white/ink mix (7.3:1). */
-	--muted: color-mix(in srgb, var(--white) 60%, var(--ink));
-	--link: var(--mint);
-	/* Red on ink is only 2.7:1, so the out dot is lightened (5.9:1). */
-	--out: color-mix(in srgb, var(--red) 60%, var(--white));
+	/* No grey flash on tap: press states (below) show the tap instead. */
+	-webkit-tap-highlight-color: transparent;
+	/* Stop iOS enlarging text in landscape. */
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
 }
 
 body {
 	margin: 0;
 }
 
-/* Mobile first: one column with a 16px gutter, capped so it stays readable on desktop. */
+/* Mobile first: one column with 20px gutters, capped so it stays readable on
+   desktop. Padding clears the notch, the home indicator and the floating tab
+   bar. The top gets 24px past the notch: iOS blurs content just under the
+   status bar, and 8px left the first line half in it. */
 #root {
 	max-width: 32rem;
 	min-height: 100svh;
 	margin: 0 auto;
-	padding: 16px;
-	/* Room for the tab bar (56px, see TabBar.module.css) and the home indicator. */
-	padding-bottom: calc(16px + 56px + env(safe-area-inset-bottom));
+	padding: calc(var(--space-3) + env(safe-area-inset-top))
+		calc(var(--gutter) + env(safe-area-inset-right))
+		calc(var(--tab-bar-height) + var(--space-4) + env(safe-area-inset-bottom))
+		calc(var(--gutter) + env(safe-area-inset-left));
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: var(--space-3);
 }
 
 h1 {
-	font-size: 28px;
-	line-height: 1.2;
-	font-weight: 600;
-	margin: 8px 0 0;
-	color: var(--heading);
-	@media (min-width: 640px) {
-		font-size: 36px;
-	}
+	font: var(--text-large-title);
+	letter-spacing: 0.01em;
+	margin: var(--space-1) 0 0;
 }
 
 p {
@@ -82,5 +46,49 @@ p {
 }
 
 a {
-	color: var(--link);
+	color: var(--accent);
+	text-decoration: none;
+}
+
+/* Text fields at 17px: anything under 16px makes iOS zoom in on focus. */
+input,
+select,
+textarea,
+button {
+	font: inherit;
+}
+
+::placeholder {
+	color: var(--secondary);
+	opacity: 1;
+}
+
+/* Counts line up and don't jiggle as they change. */
+output,
+data,
+.tabular {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Press state on everything tappable: shrink a touch and dim. :where() keeps
+   it weak, so a list row can swap it for a highlight instead. */
+:where(button, a, summary, [role="button"]) {
+	transition:
+		scale var(--duration-fast) var(--ease),
+		opacity var(--duration-fast) var(--ease);
+}
+
+:where(button, a, summary, [role="button"]):where(:active:not(:disabled)) {
+	scale: 0.97;
+	opacity: 0.85;
+}
+
+/* Hidden from sight, still read out by screen readers. */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }

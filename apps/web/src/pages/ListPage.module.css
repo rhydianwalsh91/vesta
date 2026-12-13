@@ -1,17 +1,86 @@
-/* The edit panel under a row. Indented to line up with the item's icon
-   (24px checkbox + 12px gap), so it reads as belonging to that row. */
-.editor {
+/* The aisle sections and Done. The rows' hairlines start at the text, after
+   the tick and the aisle icon (16px padding + 24px tick + 12px gap + 32px
+   icon + 12px gap). */
+.sections {
 	display: grid;
-	gap: 12px;
-	padding-left: 36px;
+	gap: var(--space-3);
+	--row-inset: 96px;
 }
 
-/* Quantity on the left, Remove on the right. */
-.editorRow {
+.sections:empty {
+	display: none;
+}
+
+/* "Nothing to buy" / "All done 🎉", with a quieter line under it. */
+.empty {
+	display: grid;
+	gap: var(--space-half);
+	padding: var(--space-4) var(--space-2);
+	text-align: center;
+	font: var(--text-headline);
+}
+
+.empty > span {
+	font: var(--text-subhead);
+	color: var(--secondary);
+}
+
+/* The name, with "Pantry · Bathroom" under it for things kept in. */
+.name {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	overflow-wrap: anywhere;
+}
+
+.title {
+	transition: color var(--duration) var(--ease);
+}
+
+.where {
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
+}
+
+/* A ticked row fades back and its name is struck through. */
+label:has(input:checked) .title {
+	color: var(--secondary);
+	text-decoration: line-through;
+}
+
+label:has(input:checked) > span:first-of-type {
+	opacity: 0.5;
+}
+
+/* "×2": only when there's more than one. */
+.qty {
+	padding: 2px 8px;
+	border-radius: var(--radius-pill);
+	background: var(--fill);
+	color: var(--label);
+	font: var(--text-footnote);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Restock and Clear, side by side in Done's header. */
+.doneActions {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
+	gap: var(--space-1);
+}
+
+.doneActions > button {
+	min-height: 32px;
+	padding: 0;
+	font: var(--text-subhead);
+}
+
+/* A quiet line in the menu, saying what a one-off is. */
+.note {
+	padding: 0 var(--space-2);
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
 }
 
 /* How to use the list, in its sheet: a list with room between the points. */
@@ -21,20 +90,4 @@
 	margin: 0;
 	padding-left: 20px;
 	line-height: 1.4;
-}
-
-/* Restock | Clear for the ticked items, side by side, sharing the width. */
-.ticked {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 12px;
-}
-
-.icon {
-	display: flex;
-}
-
-/* A ticked row fades back (ListRow does the text); its icon fades too. */
-label:has(input:checked) .icon {
-	opacity: 0.5;
 }

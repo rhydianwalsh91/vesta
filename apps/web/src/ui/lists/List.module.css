@@ -1,5 +1,10 @@
+/* iOS's grouped inset list: a white card on the tinted page, no border. The
+   rows inside draw hairlines between themselves (ListRow.module.css). */
 .list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
+	background: var(--surface);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
 }

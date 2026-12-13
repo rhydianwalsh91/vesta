@@ -1,14 +1,28 @@
 .section {
 	display: grid;
-	gap: 4px;
+	gap: var(--space-1);
 }
 
-/* A small label above its content, not a second page title. */
+/* The label lines up with the text inside the card below it. */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-1);
+	min-height: 24px;
+	padding: 0 var(--space-2);
+}
+
+/* A quiet label, not a second page title: sentence case, no tracking. */
 .title {
 	margin: 0;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--muted);
+	font: var(--text-footnote);
+	color: var(--secondary);
+}
+
+/* An action button in the header sits flush with the card's edge. */
+.header > button {
+	min-height: 32px;
+	margin-right: calc(-1 * var(--space-1));
+	font: var(--text-subhead);
 }

@@ -1,16 +1,52 @@
 /* The label fills the row, so the whole row is the tap target. */
 .label {
 	flex: 1;
+	min-width: 0;
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	min-height: 48px;
+	min-height: var(--row-height);
 	cursor: pointer;
 }
 
+/* A round tick, like Reminders: drawn by hand, since iOS won't restyle its own. */
 .box {
+	appearance: none;
+	flex: none;
+	display: grid;
+	place-content: center;
 	width: 24px;
 	height: 24px;
 	margin: 0;
-	accent-color: var(--accent);
+	border: 2px solid var(--tertiary);
+	border-radius: 50%;
+	transition:
+		background-color var(--duration-fast) var(--ease),
+		border-color var(--duration-fast) var(--ease);
+}
+
+.box::after {
+	content: "";
+	width: 10px;
+	height: 5px;
+	margin-top: -2px;
+	border: solid var(--on-accent);
+	border-width: 0 0 2px 2px;
+	rotate: -45deg;
+	scale: 0;
+	transition: scale var(--duration-fast) var(--ease);
+}
+
+.box:checked {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+
+.box:checked::after {
+	scale: 1;
+}
+
+.box:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }

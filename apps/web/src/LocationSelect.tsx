@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { client } from "./api";
-import { Select } from "./ui";
+import { PickerRow } from "./ui";
 
 export async function fetchLocations() {
 	const res = await client.api.locations.$get();
@@ -9,23 +9,31 @@ export async function fetchLocations() {
 	return res.json();
 }
 
-// Where an item is kept, picked from the list in Settings. The value is a
-// location's id, or "" for nowhere.
+// "Where it's kept", as a row in a List: picked from the locations in
+// Settings. The value is a location's id, or "" for nowhere.
 export function LocationSelect(
-	props: Omit<ComponentProps<"select">, "children">,
+	props: Omit<ComponentProps<"select">, "children" | "value"> & {
+		value: string;
+	},
 ) {
 	const { data: locations } = useQuery({
 		queryKey: ["locations"],
 		queryFn: fetchLocations,
 	});
 	return (
-		<Select {...props}>
+		<PickerRow
+			label="Where it's kept"
+			display={
+				locations?.find((l) => l.id === props.value)?.name ?? "No location"
+			}
+			{...props}
+		>
 			<option value="">No location</option>
 			{locations?.map((l) => (
 				<option key={l.id} value={l.id}>
 					{l.name}
 				</option>
 			))}
-		</Select>
+		</PickerRow>
 	);
 }

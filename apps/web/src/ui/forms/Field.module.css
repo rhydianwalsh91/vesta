@@ -1,4 +1,12 @@
+/* A small grey label above its control. */
 .field {
 	display: grid;
-	gap: 4px;
+	gap: 6px;
+	font: var(--text-footnote);
+	color: var(--secondary);
+}
+
+.field > :not(:first-child) {
+	font: var(--text-body);
+	color: var(--label);
 }

@@ -1,15 +1,75 @@
-/* The product's photo beside its name and brand. */
+/* The whole screen, over the page (the tab bar steps aside on /scan). */
+.screen {
+	position: fixed;
+	inset: 0;
+	z-index: 20;
+	background: #000;
+	color: #fff;
+}
+
+.starting {
+	position: absolute;
+	top: 42%;
+	width: 100%;
+	text-align: center;
+	color: rgb(255 255 255 / 0.8);
+}
+
+/* Top left, clear of the notch: dark glass so it shows on any picture.
+   [data-variant] outranks the Button's own colours. */
+.close {
+	position: absolute;
+	top: calc(var(--space-2) + env(safe-area-inset-top));
+	left: calc(var(--gutter) + env(safe-area-inset-left));
+}
+
+.close > button[data-variant] {
+	background: rgb(0 0 0 / 0.45);
+	color: #fff;
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+/* What to do, and the way out for a code the camera won't read. */
+.bottom {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	text-align: center;
+	font: var(--text-subhead);
+	color: rgb(255 255 255 / 0.85);
+}
+
+/* White, not green: it sits on the dimmed camera. */
+.bottom > button[data-variant] {
+	color: #fff;
+	font: var(--text-headline);
+}
+
+.note {
+	color: var(--secondary);
+}
+
+/* The product's photo beside its name and brand, on a white card. */
 .product {
 	display: flex;
 	align-items: center;
-	gap: 16px;
+	gap: var(--space-2);
+	padding: 12px var(--space-2);
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	color: var(--label);
 }
 
 .product img {
-	width: 72px;
-	height: 72px;
+	width: 64px;
+	height: 64px;
 	object-fit: contain;
-	border-radius: 8px;
+	border-radius: 12px;
 	background: #fff;
 }
 
@@ -20,10 +80,12 @@
 }
 
 .product span {
-	color: var(--muted);
+	font: var(--text-subhead);
+	color: var(--secondary);
 }
 
 .credit {
-	font-size: 14px;
-	color: var(--muted);
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
 }

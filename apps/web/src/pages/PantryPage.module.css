@@ -1,14 +1,40 @@
-/* A whole row you can tap: icon, name, then what's left and where, on the right. */
+/* Search and chips, a little closer together than the page's gap. */
+.find {
+	display: grid;
+	gap: 12px;
+}
+
+/* The sections, with the rows' hairlines starting at the text, after the
+   aisle icon (16px padding + 32px icon + 12px gap). */
+.groups {
+	display: grid;
+	gap: var(--space-3);
+	--row-inset: 60px;
+}
+
+.groups:empty {
+	display: none;
+}
+
+.empty {
+	padding: var(--space-4) var(--space-2);
+	text-align: center;
+	color: var(--secondary);
+}
+
+/* A whole row you can tap: icon, name, how much is left, chevron. It reaches
+   the row's edges, so the padding is the button's own. */
 .open {
 	flex: 1;
+	min-width: 0;
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	min-height: 56px;
-	padding: 8px 0;
+	min-height: 52px;
+	margin: 0 calc(-1 * var(--space-2));
+	padding: 6px var(--space-2);
 	border: 0;
 	background: none;
-	font: inherit;
 	color: inherit;
 	text-align: left;
 	cursor: pointer;
@@ -17,31 +43,90 @@
 .name {
 	flex: 1;
 	min-width: 0;
+	display: grid;
+	overflow-wrap: anywhere;
 }
 
-/* How much is left, as a dot: orange for low, red for out. */
-.left {
+/* Where it's kept, under the name, when the sections are aisles. */
+.where {
+	font: var(--text-subhead);
+	color: var(--secondary);
+}
+
+.chevron {
 	flex: none;
-	width: 12px;
-	height: 12px;
-	border-radius: 50%;
+	color: var(--tertiary);
 }
 
-.left[data-status="low"] {
-	background: var(--low);
+/* "Added to the shopping list", with Undo, for a moment after adding. */
+.added {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-1);
+	font: var(--text-subhead);
+	color: var(--accent);
 }
 
-.left[data-status="out"] {
-	background: var(--out);
+.added > button {
+	font-weight: 600;
 }
 
-.location {
-	color: var(--muted);
-}
-
+/* The item's sheet: a column of blocks with room between them. */
 .details {
 	display: grid;
-	gap: 16px;
+	gap: var(--space-3);
+}
+
+/* Quick actions as icon tiles, side by side, like iOS's contact card. */
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--space-1);
+}
+
+.tile {
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	gap: 4px;
+	min-height: 64px;
+	padding: 8px 4px;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--accent);
+	font: var(--text-footnote);
+	cursor: pointer;
+}
+
+.tile[data-primary] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.tile svg {
+	width: 24px;
+	height: 24px;
+}
+
+.tile:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.tile:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* Quiet facts under a list, like iOS's section footers. */
+.footnote {
+	padding: 0 var(--space-2);
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
 }
 
 /* The whole photo, never cropped, and short enough to leave the rest in view. */
@@ -49,48 +134,5 @@
 	justify-self: center;
 	max-width: 100%;
 	max-height: 40svh;
-	border-radius: 12px;
-}
-
-/* Label on the left, value on the right. */
-.facts {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 4px 16px;
-	margin: 0;
-}
-
-.facts dt {
-	color: var(--muted);
-}
-
-.facts dd {
-	margin: 0;
-}
-
-/* Add tag and Delete side by side, sharing the width. Delete fills it alone
-   once the tag is showing. */
-.actions {
-	display: grid;
-	grid-auto-flow: column;
-	grid-auto-columns: 1fr;
-	gap: 12px;
-}
-
-/* Back to the cards: a link, but tall enough for a thumb. */
-.back {
-	align-self: flex-start;
-	display: flex;
-	align-items: center;
-	min-height: 44px;
-	font-weight: 600;
-	text-decoration: none;
-}
-
-/* Group by and Sort side by side, sharing the width. */
-.controls {
-	display: grid;
-	grid-auto-flow: column;
-	grid-auto-columns: 1fr;
-	gap: 12px;
+	border-radius: var(--radius-card);
 }

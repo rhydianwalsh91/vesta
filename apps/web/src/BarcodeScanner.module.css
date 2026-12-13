@@ -1,8 +1,74 @@
-/* A letterbox the width of the page: a barcode is wide, not tall. */
+/* The camera fills whatever holds it (the scan page: the whole screen). */
+.scanner {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background: #000;
+}
+
 .video {
 	width: 100%;
-	aspect-ratio: 4 / 3;
+	height: 100%;
 	object-fit: cover;
-	border-radius: 12px;
-	background: var(--text);
+}
+
+/* A rounded window in the middle, a barcode's shape (wide, not tall). Its
+   huge shadow dims everything around it. */
+.viewfinder {
+	position: absolute;
+	top: 42%;
+	left: 50%;
+	width: min(78vw, 320px);
+	aspect-ratio: 3 / 2;
+	translate: -50% -50%;
+	border: 3px solid rgb(255 255 255 / 0.9);
+	border-radius: var(--radius-card);
+	box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5);
+	pointer-events: none;
+}
+
+/* A read: a quick white flash and a pulse, like the iOS camera. */
+.viewfinder[data-found="true"] {
+	border-color: #fff;
+	animation: found 300ms var(--ease);
+}
+
+@keyframes found {
+	40% {
+		scale: 1.06;
+		background: rgb(255 255 255 / 0.45);
+	}
+}
+
+/* Top right, clear of the notch. */
+.torch {
+	position: absolute;
+	top: calc(var(--space-2) + env(safe-area-inset-top));
+	right: calc(var(--gutter) + env(safe-area-inset-right));
+}
+
+.torch > button[data-variant] {
+	background: rgb(0 0 0 / 0.45);
+	color: #fff;
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+.torch > button[data-variant][aria-pressed="true"] {
+	background: #fff;
+	color: #000;
+}
+
+/* No camera: say why, in the middle of the dark screen. */
+.error {
+	position: absolute;
+	top: 42%;
+	left: 50%;
+	width: min(78vw, 320px);
+	translate: -50% -50%;
+	margin: 0;
+	color: #fff;
+	text-align: center;
+	font: var(--text-headline);
+	z-index: 1;
 }

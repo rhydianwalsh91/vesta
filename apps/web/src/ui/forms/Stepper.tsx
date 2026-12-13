@@ -19,6 +19,7 @@ export function Stepper({
 	return (
 		<fieldset className={styles.stepper} aria-label={label}>
 			<Button
+				variant="neutral"
 				icon
 				aria-label="Decrease"
 				disabled={disabled || value <= min}
@@ -28,6 +29,7 @@ export function Stepper({
 			</Button>
 			<output className={styles.value}>{value}</output>
 			<Button
+				variant="neutral"
 				icon
 				aria-label="Increase"
 				disabled={disabled}

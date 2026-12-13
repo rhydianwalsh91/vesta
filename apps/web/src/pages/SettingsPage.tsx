@@ -1,31 +1,36 @@
 import { useState } from "react";
-import { Field, Page, Section, Select } from "../ui";
+import { Page, Section, SegmentedControl } from "../ui";
 import { LocationsSection } from "./LocationsSection";
 
+const THEMES = [
+	["system", "System"],
+	["light", "Light"],
+	["dark", "Dark"],
+] as const;
+type Theme = (typeof THEMES)[number][0];
+
 // Where Vesta is set up. The theme is saved on this device (index.html
-// applies it before the page first draws); locations are saved for the household.
+// applies it before the page first draws; tokens.css styles it): System
+// follows the phone. Locations are saved for the household.
 export function SettingsPage() {
-	const [theme, setTheme] = useState(
-		document.documentElement.dataset.theme ?? "light",
-	);
+	const [theme, setTheme] = useState<Theme>(() => {
+		const saved = document.documentElement.dataset.theme;
+		return saved === "light" || saved === "dark" ? saved : "system";
+	});
 
 	return (
 		<Page title="Settings">
 			<Section title="Appearance">
-				<Field label="Theme">
-					<Select
-						value={theme}
-						onChange={(e) => {
-							const next = e.target.value;
-							localStorage.setItem("theme", next);
-							document.documentElement.dataset.theme = next;
-							setTheme(next);
-						}}
-					>
-						<option value="light">Light</option>
-						<option value="dark">Dark</option>
-					</Select>
-				</Field>
+				<SegmentedControl
+					label="Theme"
+					value={theme}
+					options={THEMES}
+					onChange={(next) => {
+						localStorage.setItem("theme", next);
+						document.documentElement.dataset.theme = next;
+						setTheme(next);
+					}}
+				/>
 			</Section>
 			<LocationsSection />
 		</Page>

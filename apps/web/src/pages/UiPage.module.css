@@ -11,3 +11,10 @@
 	align-items: center;
 	gap: 12px;
 }
+
+/* Cards side by side, like Home's tiles. */
+.tiles {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}

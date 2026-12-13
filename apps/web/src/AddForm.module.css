@@ -1,11 +1,42 @@
-/* Shopping | Pantry | New tag, side by side, the chosen one filled. */
-.toggle {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 8px;
+/* The field with its round + inside, on the right. 52px tall, so the 44px
+   button sits 4px in from the edges. */
+.field {
+	position: relative;
+	display: block;
 }
 
-/* Less side padding than a normal button, so three fit on a phone. */
-.toggle > button {
-	padding: 0 8px;
+.field > input {
+	min-height: 52px;
+	padding-right: 56px;
+}
+
+.field > button {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+}
+
+/* What the field will add (a one-off, or from the pantry), under it. */
+.hint {
+	margin-top: calc(-1 * var(--space-1));
+	padding: 0 var(--space-2);
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
+}
+
+/* "Added Milk to the list": quiet, it's just confirming. */
+.status {
+	font: var(--text-subhead);
+	color: var(--secondary);
+}
+
+/* Scan a barcode: a quiet link with its icon, below the form. */
+.scan {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-1);
+	min-height: 44px;
+	font: var(--text-body);
 }

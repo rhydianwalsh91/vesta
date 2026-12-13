@@ -1,9 +1,36 @@
-/* font: inherit keeps it at 16px, which stops iOS zooming in on focus. */
+/* A filled field, no border. 17px, so iOS never zooms in on focus. */
 .input {
-	font: inherit;
-	padding: 12px;
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	background: var(--bg);
-	color: var(--text);
+	width: 100%;
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 10px 14px;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: var(--fill);
+	color: var(--label);
+	font: var(--text-body);
+	outline: none;
+}
+
+.input:focus-visible {
+	box-shadow: 0 0 0 2px var(--accent);
+}
+
+.search {
+	position: relative;
+	display: block;
+}
+
+.search > svg {
+	position: absolute;
+	left: 12px;
+	top: 50%;
+	translate: 0 -50%;
+	color: var(--secondary);
+	pointer-events: none;
+}
+
+.search > .input {
+	appearance: none;
+	padding-left: 38px;
 }

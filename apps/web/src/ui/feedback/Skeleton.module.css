@@ -1,0 +1,38 @@
+.row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: var(--row-height);
+	padding: 0 var(--space-2);
+}
+
+.icon,
+.line {
+	background: var(--fill);
+	animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+.icon {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 9px;
+}
+
+.line {
+	height: 14px;
+	border-radius: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.icon,
+	.line {
+		animation: none;
+	}
+}
+
+@keyframes pulse {
+	to {
+		opacity: 0.4;
+	}
+}

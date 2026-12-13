@@ -1,45 +1,67 @@
+/* 50px tall, the width of its text: a full-width one is the caller's choice. */
 .button {
-	font: inherit;
-	min-height: 48px;
-	padding: 0 20px;
-	border: 1px solid var(--border);
-	border-radius: 12px;
-	background: transparent;
-	color: var(--text);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-1);
+	min-height: 50px;
+	padding: 0 var(--gutter);
+	border: 0;
+	border-radius: var(--radius-control);
+	background: var(--accent-tint);
+	color: var(--accent);
+	font: var(--text-headline);
 	cursor: pointer;
 }
 
 .button[data-variant="primary"] {
 	background: var(--accent);
-	border-color: var(--accent);
 	color: var(--on-accent);
-	font-weight: 600;
 }
 
-/* A fill, not red text: red is unreadable as text on ink in dark mode. */
-.button[data-variant="danger"] {
-	background: var(--danger);
-	border-color: var(--danger);
-	color: var(--on-danger);
-	font-weight: 600;
+.button[data-variant="neutral"] {
+	background: var(--fill);
+	color: var(--label);
 }
 
-/* Invisible box, same 48px tap area. Takes its colour from where it sits (muted in a row). */
-.button[data-variant="ghost"] {
-	border-color: transparent;
-	color: inherit;
+/* Text only, still a 44px tap target. */
+.button[data-variant="plain"],
+.button[data-variant="destructive"] {
+	min-height: 44px;
+	padding: 0 var(--space-1);
+	background: none;
+	font: var(--text-body);
 }
 
-/* Square, still a 48px tap target. flex: none stops a row squashing it. */
+.button[data-variant="plain"] {
+	color: var(--accent);
+}
+
+.button[data-variant="destructive"] {
+	color: var(--red);
+}
+
+/* Round, a 44px tap target. flex: none stops a row squashing it. */
 .button[data-icon="true"] {
-	width: 48px;
+	width: 44px;
+	min-height: 44px;
 	padding: 0;
 	flex: none;
-	font-size: 20px;
-	line-height: 1;
+	border-radius: var(--radius-pill);
+}
+
+.button svg {
+	flex: none;
+	width: 22px;
+	height: 22px;
 }
 
 .button:disabled {
-	opacity: 0.6;
+	opacity: 0.4;
 	cursor: default;
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
