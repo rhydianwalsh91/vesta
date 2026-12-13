@@ -38,7 +38,7 @@ export function LocationsSection() {
 							key={l.id}
 							trailing={
 								<Button
-									variant="ghost"
+									variant="plain"
 									icon
 									aria-label={`Edit ${l.name}`}
 									onClick={() => setOpenId(l.id)}
@@ -151,7 +151,7 @@ function LocationDetails({ location }: { location: LocationEntry }) {
 			)}
 			{change.error && <Alert>{change.error.message}</Alert>}
 			<Button
-				variant="danger"
+				variant="destructive"
 				disabled={change.isPending}
 				onClick={() => {
 					if (

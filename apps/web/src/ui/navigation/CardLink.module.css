@@ -3,24 +3,23 @@
 	gap: 12px;
 }
 
-/* A big card you can't miss with a thumb. */
+/* A big white card you can't miss with a thumb. */
 .card {
 	display: flex;
 	align-items: center;
 	gap: 12px; /* an aisle icon before the label */
-	min-height: 72px;
-	padding: 0 20px;
-	border: 1px solid var(--border);
-	border-radius: 12px;
-	color: var(--text);
-	font-size: 20px;
-	font-weight: 600;
-	text-decoration: none;
+	min-height: 64px;
+	padding: 0 var(--space-2);
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--label);
+	font: var(--text-headline);
 }
 
 .detail {
 	margin-left: auto;
-	font-size: 16px;
-	font-weight: 400;
-	color: var(--muted);
+	font: var(--text-body);
+	color: var(--secondary);
+	font-variant-numeric: tabular-nums;
 }

@@ -455,7 +455,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				)}
 				{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
 				<Button
-					variant="danger"
+					variant="destructive"
 					disabled={change.isPending}
 					onClick={() => {
 						if (

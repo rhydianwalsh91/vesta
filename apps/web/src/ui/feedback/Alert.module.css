@@ -1,6 +1,8 @@
+/* A red-tinted note, not a slab of red. */
 .alert {
-	padding: 12px;
-	border-radius: 8px;
-	background: var(--danger);
-	color: var(--on-danger);
+	padding: 12px var(--space-2);
+	border-radius: var(--radius-control);
+	background: var(--out-tint);
+	color: var(--out);
+	font: var(--text-subhead);
 }

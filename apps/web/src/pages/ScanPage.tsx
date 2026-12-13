@@ -121,7 +121,7 @@ function LocationItem({ tagId, item }: { tagId: string; item: PantryItem }) {
 		<ListRow
 			trailing={
 				<Button
-					variant="ghost"
+					variant="plain"
 					icon
 					aria-label={`Add ${item.name} to the list`}
 					disabled={isPending}

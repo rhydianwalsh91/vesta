@@ -47,7 +47,7 @@ export function ListPage() {
 			title="Shopping list"
 			action={
 				<Button
-					variant="ghost"
+					variant="plain"
 					icon
 					aria-label="How to use the shopping list"
 					onClick={() => setHelp(true)}
@@ -200,7 +200,11 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 					>
 						Restocked
 					</Button>
-					<Button variant="danger" disabled={change.isPending} onClick={remove}>
+					<Button
+						variant="destructive"
+						disabled={change.isPending}
+						onClick={remove}
+					>
 						Remove
 					</Button>
 				</>
@@ -210,7 +214,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 					× {entry.qty}
 					{entry.unit && ` ${entry.unit}`}
 					<Button
-						variant="ghost"
+						variant="plain"
 						icon
 						aria-label={`Edit ${entry.name}`}
 						aria-expanded={editing}
@@ -233,7 +237,7 @@ function EntryRow({ entry }: { entry: ListEntry }) {
 										onChange={(qty) => patchEntry({ qty })}
 									/>
 									<Button
-										variant="danger"
+										variant="destructive"
 										disabled={change.isPending}
 										onClick={remove}
 									>

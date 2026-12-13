@@ -39,9 +39,10 @@ export function Sheet({
 			onClick={(e) => e.target === e.currentTarget && onClose()}
 		>
 			<div className={styles.content}>
+				<div className={styles.grabber} />
 				<div className={styles.header}>
 					<h2 className={styles.title}>{title}</h2>
-					<Button variant="ghost" icon aria-label="Close" onClick={onClose}>
+					<Button variant="neutral" icon aria-label="Close" onClick={onClose}>
 						<X />
 					</Button>
 				</div>
