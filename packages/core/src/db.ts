@@ -1,4 +1,5 @@
 import type {
+	Aisle,
 	Ingredient,
 	Location,
 	PantryItem,
@@ -14,6 +15,9 @@ export type LocationDoc = Omit<Location, "id"> & { _id: ObjectId };
 export type PantryItemDoc = Omit<PantryItem, "id"> & { _id: ObjectId };
 export type ShoppingListDoc = Omit<ShoppingList, "id"> & { _id: ObjectId };
 export type TagDoc = Omit<Tag, "id"> & { _id: string };
+// A household's settings, one doc each: _id is the householdId. A missing
+// setting means the default.
+export type SettingsDoc = { _id: string; aisles?: Aisle[] };
 
 //TODO potentially move somewhere else?
 export type EventDoc = {
@@ -46,6 +50,7 @@ export function collections(db: Db) {
 		tags: db.collection<TagDoc>("tags"),
 		events: db.collection<EventDoc>("events"),
 		photos: db.collection<PhotoDoc>("photos"),
+		settings: db.collection<SettingsDoc>("settings"),
 	};
 }
 // Connection function for connecting to the mongo database.

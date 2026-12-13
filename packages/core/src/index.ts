@@ -9,11 +9,14 @@ export {
 	type LocationDoc,
 	type PantryItemDoc,
 	type PhotoDoc,
+	type SettingsDoc,
 	type ShoppingListDoc,
 	type TagDoc,
 } from "./db.js";
 export {
 	findOrCreateIngredient,
+	getAisles,
+	setAisles,
 	setIngredientCategory,
 } from "./ingredients.js";
 export { addPantryItem } from "./pantry/add.js";

@@ -1,11 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	AISLES,
-	CATEGORY_LABELS,
-	type Category,
-	type PantryEntry,
-	type PantryStatus,
-} from "@vesta/shared";
+import type { PantryEntry, PantryStatus } from "@vesta/shared";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { client } from "../api";
@@ -33,6 +27,7 @@ import {
 	TagIcon,
 	UndoIcon,
 } from "../ui";
+import { useAisles } from "../useAisles";
 import styles from "./PantryPage.module.css";
 import { useUndoAdd } from "./ScanPage";
 import { TagUrl } from "./TagUrl";
@@ -49,6 +44,13 @@ const LEFT: Record<PantryStatus, string> = {
 	low: "Low",
 	out: "Out",
 };
+
+// How often it's used: regular things go on the list when they're low,
+// occasional ones only when they're out.
+const USE = [
+	["regular", "Regularly"],
+	["occasional", "Now and then"],
+] as const;
 
 // How a section's items are ordered. addedAt is an ISO date, so comparing it
 // as text sorts by date.
@@ -146,17 +148,18 @@ export function PantryPage() {
 				(item.locationId ?? "none") === filter),
 	);
 
+	const { aisles, nameOf: aisleName } = useAisles();
 	const byAisle = grouping === "aisle";
 	const groupOf = (item: PantryEntry) =>
 		byAisle ? item.category : (item.locationId ?? "none");
 	const nameOf = (item: PantryEntry) =>
-		byAisle
-			? CATEGORY_LABELS[item.category]
-			: (item.locationName ?? "No location");
+		byAisle ? aisleName(item.category) : (item.locationName ?? "No location");
 	// Aisles in the order you walk the shop, like the list. Locations A to Z,
 	// with No location last.
 	const rank = (item: PantryEntry) =>
-		byAisle ? AISLES.indexOf(item.category) : Number(!item.locationId);
+		byAisle
+			? aisles.findIndex((a) => a.id === item.category)
+			: Number(!item.locationId);
 	// Each group is its items, already sorted; every group has at least one.
 	const groups = [
 		...Map.groupBy(shown.toSorted(SORTS[sort].compare), groupOf).values(),
@@ -341,6 +344,7 @@ function PantryRow({
 	onOpen: (id: string) => void;
 }) {
 	const { shop, undo, undoShop, del, remove } = useItemActions(item);
+	const { iconOf } = useAisles();
 	useEffect(() => {
 		if (!shop.isSuccess) return;
 		const timer = setTimeout(shop.reset, 4000);
@@ -389,7 +393,7 @@ function PantryRow({
 				className={styles.open}
 				onClick={() => onOpen(item.id)}
 			>
-				<AisleIcon aisle={item.category} />
+				<AisleIcon icon={iconOf(item.category)} />
 				<span className={styles.name}>
 					{item.name}
 					{showLocation && item.locationName && (
@@ -441,10 +445,21 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 			]),
 	});
 	const itemParam = { param: { itemId: item.id } };
-	const patch = (json: { status?: PantryStatus; locationId?: string }) =>
+	// Shows at once (moving a control's thumb), then saves; the pantry reloads
+	// once it's saved.
+	const patch = (json: {
+		status?: PantryStatus;
+		regular?: boolean;
+		locationId?: string;
+	}) => {
+		if (json.locationId === undefined)
+			queryClient.setQueryData<PantryEntry[]>(["pantry"], (items) =>
+				items?.map((i) => (i.id === item.id ? { ...i, ...json } : i)),
+			);
 		change.mutate(() =>
 			client.api.pantry[":itemId"].$patch({ ...itemParam, json }),
 		);
+	};
 	// Most items don't need their own sticker (their location's tag lists them),
 	// so a tag is only made when you ask. Asking again before it's on a sticker
 	// gives the same one.
@@ -457,6 +472,8 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
 	const { shop, undo, undoShop, del, remove } = useItemActions(item);
+	const { aisles, nameOf } = useAisles();
+	const regular = item.regular !== false;
 
 	return (
 		<div className={styles.details}>
@@ -545,14 +562,22 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					label="How much is left"
 					value={item.status}
 					options={Object.entries(LEFT) as [PantryStatus, string][]}
-					onChange={(status) => {
-						// Move the thumb now; the pantry reloads once it's saved.
-						queryClient.setQueryData<PantryEntry[]>(["pantry"], (items) =>
-							items?.map((i) => (i.id === item.id ? { ...i, status } : i)),
-						);
-						patch({ status });
-					}}
+					onChange={(status) => patch({ status })}
 				/>
+			</Section>
+
+			<Section title="How often you use it">
+				<SegmentedControl
+					label="How often you use it"
+					value={regular ? "regular" : "occasional"}
+					options={USE}
+					onChange={(use) => patch({ regular: use === "regular" })}
+				/>
+				<p className={styles.footnote}>
+					{regular
+						? "Goes on the shopping list when it's low."
+						: "Goes on the shopping list only when it's out."}
+				</p>
 			</Section>
 
 			<Section>
@@ -568,12 +593,12 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					{/* The ingredient's aisle: it moves on the shopping list too. */}
 					<PickerRow
 						label="Aisle"
-						display={CATEGORY_LABELS[item.category]}
+						display={nameOf(item.category)}
 						value={item.category}
 						disabled={change.isPending}
 						onChange={(e) => {
 							// Only an option we drew can be picked; the API checks it too.
-							const category = e.target.value as Category;
+							const category = e.target.value;
 							change.mutate(() =>
 								client.api.ingredients[":ingredientId"].$patch({
 									param: { ingredientId: item.ingredientId },
@@ -582,9 +607,9 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 							);
 						}}
 					>
-						{AISLES.map((aisle) => (
-							<option key={aisle} value={aisle}>
-								{CATEGORY_LABELS[aisle]}
+						{aisles.map((aisle) => (
+							<option key={aisle.id} value={aisle.id}>
+								{aisle.name}
 							</option>
 						))}
 					</PickerRow>

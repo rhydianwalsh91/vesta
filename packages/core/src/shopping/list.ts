@@ -1,12 +1,12 @@
 import {
-	AISLES,
 	type ListEntry,
+	OTHER_AISLE,
 	type ShoppingEntry,
 	type UpdateEntryInput,
 } from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
 import { collections } from "../db.js";
-import { findOrCreateIngredient } from "../ingredients.js";
+import { findOrCreateIngredient, getAisles } from "../ingredients.js";
 import { restockIngredients } from "../pantry/update.js";
 import { addToList } from "./addToList.js";
 
@@ -20,20 +20,30 @@ export async function getList(
 	const entries = list?.entries ?? [];
 
 	// One query for every entry's ingredient, then a Map to look each aisle up.
-	const ingredients = await c.ingredients
-		.find({
-			householdId,
-			_id: { $in: entries.map((e) => new ObjectId(e.ingredientId)) },
-		})
-		.toArray();
+	// An aisle that's since been removed is left out of the Map: that's Other.
+	const [ingredients, aisles] = await Promise.all([
+		c.ingredients
+			.find({
+				householdId,
+				_id: { $in: entries.map((e) => new ObjectId(e.ingredientId)) },
+			})
+			.toArray(),
+		getAisles(db, householdId),
+	]);
+	const order = aisles.map((a) => a.id);
 	const aisleOf = new Map(
-		ingredients.map((i) => [i._id.toHexString(), i.category]),
+		ingredients
+			.filter((i) => order.includes(i.category))
+			.map((i) => [i._id.toHexString(), i.category]),
 	);
 
 	// sort() is stable, so items in the same aisle stay in the order they were added.
 	return entries
-		.map((e) => ({ ...e, category: aisleOf.get(e.ingredientId) ?? "other" }))
-		.sort((a, b) => AISLES.indexOf(a.category) - AISLES.indexOf(b.category));
+		.map((e) => ({
+			...e,
+			category: aisleOf.get(e.ingredientId) ?? OTHER_AISLE,
+		}))
+		.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 }
 
 // Returns the updated entry, or null if it doesn't exist.

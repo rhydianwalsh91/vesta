@@ -4,6 +4,7 @@ import {
 	motion,
 	useDragControls,
 	useMotionValue,
+	useMotionValueEvent,
 	useReducedMotion,
 	useTransform,
 } from "motion/react";
@@ -62,6 +63,11 @@ export function Sheet({
 	});
 	// Typing at the medium detent opens it in full, out of the keyboard's way.
 	const expand = () => y.get() > 0 && animate(y, 0, spring);
+	// Fully open. Until then the content doesn't scroll: a finger on it drags
+	// the sheet instead, like iOS. Scrolling while the sheet also slid up made
+	// the content jump, and iOS's bounce at the top counted as a scroll.
+	const [full, setFull] = useState(false);
+	useMotionValueEvent(y, "change", (v) => setFull(v <= 0));
 
 	// While it slides shut, keep showing what it showed: pages often empty a
 	// sheet the moment it's closed ({item && <Details />}). Once it's fully
@@ -177,11 +183,13 @@ export function Sheet({
 						</Button>
 					</div>
 				</div>
-				{/* biome-ignore lint/a11y/noStaticElementInteractions: scroll and focus only resize the sheet */}
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: drags, wheels and focus only move the sheet */}
 				<div
 					className={styles.content}
-					// Scrolling at the medium detent opens it in full, like iOS.
-					onScroll={expand}
+					data-full={full}
+					// At the medium detent: a finger drags the sheet, a mouse wheel opens it in full.
+					onPointerDown={(e) => !full && drag.start(e)}
+					onWheel={expand}
 					onFocus={(e) => e.target.matches(TEXT_FIELD) && expand()}
 				>
 					{!shut && shown.current.children}

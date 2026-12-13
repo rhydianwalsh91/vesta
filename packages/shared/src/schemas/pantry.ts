@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Category } from "../aisles.js";
 
 export const PantryStatusSchema = z.enum(["in", "low", "out"]);
 
@@ -13,6 +12,9 @@ export const PantryItemSchema = z.object({
 	// belongs to one item per household.
 	barcodes: z.array(z.string()).optional(),
 	status: PantryStatusSchema,
+	// Used regularly: low puts it on the list. Otherwise only out does.
+	// Missing means regular, as every item was before there was a choice.
+	regular: z.boolean().optional(),
 	schemaVersion: z.literal(1),
 });
 
@@ -25,14 +27,16 @@ export const PantryItemInputSchema = z.object({
 	locationId: LocationIdSchema.optional(),
 });
 
-// Edited in a pantry item's sheet: how much is left, where it's kept ("" clears it).
+// Edited in a pantry item's sheet: how much is left, how often it's used,
+// where it's kept ("" clears it).
 export const UpdatePantryItemInputSchema = z
 	.object({
 		status: PantryStatusSchema.optional(),
+		regular: z.boolean().optional(),
 		locationId: LocationIdSchema.or(z.literal("")).optional(),
 	})
-	.refine((v) => v.status !== undefined || v.locationId !== undefined, {
-		message: "Provide status or locationId",
+	.refine((v) => Object.values(v).some((x) => x !== undefined), {
+		message: "Provide status, regular or locationId",
 	});
 
 export type PantryStatus = z.infer<typeof PantryStatusSchema>;
@@ -45,7 +49,7 @@ export type UpdatePantryItemInput = z.infer<typeof UpdatePantryItemInputSchema>;
 export type PantryEntry = PantryItem & {
 	earmarkedTagId?: string;
 	locationName?: string;
-	category: Category;
+	category: string;
 	addedAt: string;
 	photoAt?: string;
 };

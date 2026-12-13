@@ -1,4 +1,4 @@
-import { AISLES } from "@vesta/shared";
+import { DEFAULT_AISLES } from "@vesta/shared";
 import { useState } from "react";
 import {
 	AisleIcon,
@@ -23,6 +23,7 @@ import {
 	PantryIcon,
 	PickerRow,
 	PlusIcon,
+	ReorderList,
 	ScanIcon,
 	SearchInput,
 	Section,
@@ -52,6 +53,7 @@ export function UiPage() {
 	const [chip, setChip] = useState("all");
 	const [aisle, setAisle] = useState("Milk, cheese & eggs");
 	const [held, setHeld] = useState(0);
+	const [order, setOrder] = useState(["Bakery", "Dairy", "Frozen"]);
 
 	return (
 		<Page
@@ -186,6 +188,10 @@ export function UiPage() {
 						</Checkbox>
 					</ListRow>
 				</List>
+				<p>ReorderList: drag the grip.</p>
+				<ReorderList ids={order} onReorder={setOrder} onDrop={() => {}}>
+					{(name) => name}
+				</ReorderList>
 			</Section>
 
 			<Section title="Layout">
@@ -213,8 +219,8 @@ export function UiPage() {
 				</div>
 				<p>AisleIcon, one per aisle:</p>
 				<div className={styles.row}>
-					{AISLES.map((aisle) => (
-						<AisleIcon key={aisle} aisle={aisle} />
+					{DEFAULT_AISLES.map(({ id }) => (
+						<AisleIcon key={id} icon={id} />
 					))}
 				</div>
 			</Section>
