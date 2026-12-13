@@ -24,7 +24,8 @@ afterwards. Going fast in a way they can't follow defeats the point.
      builds): say what the command does in plain words before running it.
    - **After:** the user already sees the diff in their terminal, so don't paste it again. Quote
      only the line or two worth explaining and say what they do in plain English. Add rogue-syntax
-     callouts (below). End with: *"Say **next**, or ask about anything."* Then stop.
+     callouts (below). Then a commit suggestion (below). End with: *"Say **next**, or ask about
+     anything."* Then stop.
 
 3. **Questions come first.** If they ask something, answer it simply and don't move on until they
    say next. If their question changes the approach, update the remaining steps and show the new
@@ -35,6 +36,19 @@ afterwards. Going fast in a way they can't follow defeats the point.
 
 5. **Recap.** Finish with a few lines on what got built, the files touched, and a mini glossary of
    every rogue syntax flagged this session. That gives them something to look back at.
+
+## Commit suggestion
+
+Every step's explanation ends with one line the user can copy, written in their commit style:
+
+> 💾 **Commit suggestion:** `feat: native tab bar with home, pantry and shopping`
+
+- Lowercase `type: short plain description`. Subject only, no body and no full stop. Describe what
+  changed for the app or the user, not the code ("sheets start fresh each time they open").
+- Types they use: `feat`, `fix`, `style`, `refactor`, `chore` (deps, config, tidying), `docs`,
+  `delete` (removing a feature or file), `test`.
+- If the step leaves the app broken or half-done on its own, say so and suggest folding it into
+  the next step's commit instead.
 
 ## Plain-English rules
 
