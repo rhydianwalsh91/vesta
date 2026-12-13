@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Category } from "../aisles.js";
 
 export const PantryStatusSchema = z.enum(["in", "low", "out"]);
 
@@ -45,7 +44,7 @@ export type UpdatePantryItemInput = z.infer<typeof UpdatePantryItemInputSchema>;
 export type PantryEntry = PantryItem & {
 	earmarkedTagId?: string;
 	locationName?: string;
-	category: Category;
+	category: string;
 	addedAt: string;
 	photoAt?: string;
 };

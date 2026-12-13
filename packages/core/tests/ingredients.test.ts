@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { collections } from "../src/db.js";
 import {
 	findOrCreateIngredient,
+	getAisles,
+	setAisles,
 	setIngredientCategory,
 } from "../src/ingredients.js";
+import { addManualEntry, getList } from "../src/shopping/list.js";
 import { useTestDb } from "./helpers.js";
 
 const db = useTestDb();
@@ -67,5 +70,58 @@ describe("setIngredientCategory", () => {
 			_id: milk._id,
 		});
 		expect(saved?.category).toBe("other");
+	});
+});
+
+describe("aisles", () => {
+	it("starts with the defaults, then keeps the household's own, with Other always there", async () => {
+		expect((await getAisles(db(), "h1"))[0]).toEqual({
+			id: "produce",
+			name: "Fruit & veg",
+		});
+
+		const saved = await setAisles(db(), "h1", [
+			{ id: "dairy", name: "Fridge" },
+			{ name: "Garden centre", icon: "garden" },
+		]);
+
+		expect(saved).toEqual([
+			{ id: "dairy", name: "Fridge" },
+			{
+				id: expect.stringMatching(/^[0-9a-f]{24}$/),
+				name: "Garden centre",
+				icon: "garden",
+			},
+			{ id: "other", name: "Other" },
+		]);
+		expect(await getAisles(db(), "h1")).toEqual(saved);
+		expect((await getAisles(db(), "h2"))[0]?.id).toBe("produce");
+	});
+
+	it("sorts the list in the saved order, and a removed aisle's items go under Other", async () => {
+		const milk = await addManualEntry(db(), "h1", "Milk", "u1");
+		const bread = await addManualEntry(db(), "h1", "Bread", "u1");
+		const seeds = await addManualEntry(db(), "h1", "Seeds", "u1");
+		await setIngredientCategory(db(), "h1", milk.entry.ingredientId, "dairy");
+		await setIngredientCategory(db(), "h1", bread.entry.ingredientId, "bakery");
+		const [, garden] = await setAisles(db(), "h1", [
+			{ id: "other", name: "Other" },
+			{ name: "Garden" },
+			{ id: "dairy", name: "Dairy" },
+		]);
+		await setIngredientCategory(
+			db(),
+			"h1",
+			seeds.entry.ingredientId,
+			garden?.id as string,
+		);
+
+		expect(
+			(await getList(db(), "h1")).map((e) => [e.name, e.category]),
+		).toEqual([
+			["Bread", "other"], // bakery was removed
+			["Seeds", garden?.id],
+			["Milk", "dairy"],
+		]);
 	});
 });

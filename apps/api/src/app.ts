@@ -6,6 +6,7 @@ import {
 	assignTag,
 	clearChecked,
 	createTag,
+	getAisles,
 	getList,
 	getLocations,
 	getPantry,
@@ -22,6 +23,7 @@ import {
 	scan,
 	scanBarcode,
 	scanLocationItem,
+	setAisles,
 	setIngredientCategory,
 	setPantryPhoto,
 	shopPantryItem,
@@ -31,6 +33,7 @@ import {
 } from "@vesta/core";
 import {
 	AddEntryInputSchema,
+	AislesInputSchema,
 	BarcodeSchema,
 	LinkBarcodeInputSchema,
 	LocationInputSchema,
@@ -379,17 +382,34 @@ export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 				return c.body(null, 204);
 			})
 
+			// The household's aisles, in the order you walk the shop.
+			.get("/api/aisles", async (c) => {
+				return c.json(await getAisles(db, c.get("householdId")));
+			})
+
+			// Settings → Aisles: the whole list, in order. Sends back the saved list.
+			.put("/api/aisles", zValidator("json", AislesInputSchema), async (c) => {
+				return c.json(
+					await setAisles(db, c.get("householdId"), c.req.valid("json")),
+				);
+			})
+
 			// Move an ingredient to another aisle. Every list entry for it moves too.
 			.patch(
 				"/api/ingredients/:ingredientId",
 				zValidator("param", z.object({ ingredientId: ObjectIdSchema })),
 				zValidator("json", UpdateIngredientInputSchema),
 				async (c) => {
+					const householdId = c.get("householdId");
+					const { category } = c.req.valid("json");
+					const aisles = await getAisles(db, householdId);
+					if (!aisles.some((a) => a.id === category))
+						return c.json({ error: "No such aisle" }, 400);
 					const found = await setIngredientCategory(
 						db,
-						c.get("householdId"),
+						householdId,
 						c.req.valid("param").ingredientId,
-						c.req.valid("json").category,
+						category,
 					);
 					return found
 						? c.body(null, 204)

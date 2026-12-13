@@ -46,7 +46,7 @@ export { Input, SearchInput } from "./forms/Input";
 export { PickerRow } from "./forms/PickerRow";
 export { SegmentedControl } from "./forms/SegmentedControl";
 export { Stepper } from "./forms/Stepper";
-export { AisleIcon } from "./icons/AisleIcon";
+export { AISLE_ICONS, AisleIcon } from "./icons/AisleIcon";
 // Layout: page structure
 export { Card } from "./layout/Card";
 export { Page } from "./layout/Page";
@@ -54,6 +54,7 @@ export { Section } from "./layout/Section";
 // Lists
 export { List } from "./lists/List";
 export { ListRow } from "./lists/ListRow";
+export { ReorderList } from "./lists/ReorderList";
 // Navigation: getting between pages
 export { TabBar, TabButton, TabLink } from "./navigation/TabBar";
 // Overlays: things that open over the page

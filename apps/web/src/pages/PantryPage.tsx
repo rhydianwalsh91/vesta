@@ -1,11 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	AISLES,
-	CATEGORY_LABELS,
-	type Category,
-	type PantryEntry,
-	type PantryStatus,
-} from "@vesta/shared";
+import type { PantryEntry, PantryStatus } from "@vesta/shared";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { client } from "../api";
@@ -33,6 +27,7 @@ import {
 	TagIcon,
 	UndoIcon,
 } from "../ui";
+import { useAisles } from "../useAisles";
 import styles from "./PantryPage.module.css";
 import { useUndoAdd } from "./ScanPage";
 import { TagUrl } from "./TagUrl";
@@ -146,17 +141,18 @@ export function PantryPage() {
 				(item.locationId ?? "none") === filter),
 	);
 
+	const { aisles, nameOf: aisleName } = useAisles();
 	const byAisle = grouping === "aisle";
 	const groupOf = (item: PantryEntry) =>
 		byAisle ? item.category : (item.locationId ?? "none");
 	const nameOf = (item: PantryEntry) =>
-		byAisle
-			? CATEGORY_LABELS[item.category]
-			: (item.locationName ?? "No location");
+		byAisle ? aisleName(item.category) : (item.locationName ?? "No location");
 	// Aisles in the order you walk the shop, like the list. Locations A to Z,
 	// with No location last.
 	const rank = (item: PantryEntry) =>
-		byAisle ? AISLES.indexOf(item.category) : Number(!item.locationId);
+		byAisle
+			? aisles.findIndex((a) => a.id === item.category)
+			: Number(!item.locationId);
 	// Each group is its items, already sorted; every group has at least one.
 	const groups = [
 		...Map.groupBy(shown.toSorted(SORTS[sort].compare), groupOf).values(),
@@ -341,6 +337,7 @@ function PantryRow({
 	onOpen: (id: string) => void;
 }) {
 	const { shop, undo, undoShop, del, remove } = useItemActions(item);
+	const { iconOf } = useAisles();
 	useEffect(() => {
 		if (!shop.isSuccess) return;
 		const timer = setTimeout(shop.reset, 4000);
@@ -389,7 +386,7 @@ function PantryRow({
 				className={styles.open}
 				onClick={() => onOpen(item.id)}
 			>
-				<AisleIcon aisle={item.category} />
+				<AisleIcon icon={iconOf(item.category)} />
 				<span className={styles.name}>
 					{item.name}
 					{showLocation && item.locationName && (
@@ -457,6 +454,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
 	const { shop, undo, undoShop, del, remove } = useItemActions(item);
+	const { aisles, nameOf } = useAisles();
 
 	return (
 		<div className={styles.details}>
@@ -568,12 +566,12 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					{/* The ingredient's aisle: it moves on the shopping list too. */}
 					<PickerRow
 						label="Aisle"
-						display={CATEGORY_LABELS[item.category]}
+						display={nameOf(item.category)}
 						value={item.category}
 						disabled={change.isPending}
 						onChange={(e) => {
 							// Only an option we drew can be picked; the API checks it too.
-							const category = e.target.value as Category;
+							const category = e.target.value;
 							change.mutate(() =>
 								client.api.ingredients[":ingredientId"].$patch({
 									param: { ingredientId: item.ingredientId },
@@ -582,9 +580,9 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 							);
 						}}
 					>
-						{AISLES.map((aisle) => (
-							<option key={aisle} value={aisle}>
-								{CATEGORY_LABELS[aisle]}
+						{aisles.map((aisle) => (
+							<option key={aisle.id} value={aisle.id}>
+								{aisle.name}
 							</option>
 						))}
 					</PickerRow>

@@ -1,10 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	AISLES,
-	CATEGORY_LABELS,
-	type Category,
-	type ListEntry,
-} from "@vesta/shared";
+import type { ListEntry } from "@vesta/shared";
 import { useState } from "react";
 import { useOutletContext } from "react-router";
 import type { OpenAdd } from "../AddForm";
@@ -24,6 +19,7 @@ import {
 	SkeletonList,
 	Stepper,
 } from "../ui";
+import { useAisles } from "../useAisles";
 import styles from "./ListPage.module.css";
 import { fetchPantry } from "./PantryPage";
 
@@ -45,6 +41,7 @@ export function ListPage() {
 	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
 	const [help, setHelp] = useState(false);
 	const openAdd = useOutletContext<OpenAdd>();
+	const { nameOf } = useAisles();
 	// The entry whose menu (More, or a long press) is open. Found by id on
 	// every render, so it shows each change and shuts once the entry's gone.
 	const [moreId, setMoreId] = useState<string | null>(null);
@@ -83,7 +80,7 @@ export function ListPage() {
 			)}
 			<div className={styles.sections}>
 				{[...aisles].map(([aisle, inAisle]) => (
-					<Section key={aisle} title={CATEGORY_LABELS[aisle]}>
+					<Section key={aisle} title={nameOf(aisle)}>
 						<List>
 							{inAisle.map((entry) => (
 								<EntryRow key={entry.id} entry={entry} onMore={setMoreId} />
@@ -269,7 +266,7 @@ function useEntryActions(entry: ListEntry) {
 				client.api.shopping.entries[":entryId"].restock.$post(entryParam),
 			),
 		// Sets the ingredient's aisle, so the row moves to that aisle.
-		setAisle: (category: Category) =>
+		setAisle: (category: string) =>
 			change.mutate(() =>
 				client.api.ingredients[":ingredientId"].$patch({
 					param: { ingredientId: entry.ingredientId },
@@ -293,6 +290,7 @@ export function EntryRow({
 	const { change, patch, remove, restock } = useEntryActions(entry);
 	const { item, oneOff } = usePantryItem(entry);
 	const openAdd = useOutletContext<OpenAdd>();
+	const { iconOf } = useAisles();
 	const amount = entry.unit
 		? `${entry.qty} ${entry.unit}`
 		: entry.qty > 1 && `×${entry.qty}`;
@@ -343,7 +341,7 @@ export function EntryRow({
 				onChange={(e) => patch({ checked: e.target.checked })}
 			>
 				{/* The same icon as its pantry row, so the two lists look alike. */}
-				<AisleIcon aisle={entry.category} />
+				<AisleIcon icon={iconOf(entry.category)} />
 				<span className={styles.name}>
 					<span className={styles.title}>{entry.name}</span>
 					{item && (
@@ -371,6 +369,7 @@ function EntryMenu({
 }) {
 	const { change, patch, remove, restock, setAisle } = useEntryActions(entry);
 	const { oneOff } = usePantryItem(entry);
+	const { aisles, nameOf } = useAisles();
 
 	return (
 		<>
@@ -388,17 +387,17 @@ function EntryMenu({
 				</ListRow>
 				<PickerRow
 					label="Aisle"
-					display={CATEGORY_LABELS[entry.category]}
+					display={nameOf(entry.category)}
 					value={entry.category}
 					disabled={change.isPending}
 					// Read now: the request is sent later, and by then React has put
 					// the old aisle back until the list reloads. Only an option we
 					// drew can be picked; the API checks it too.
-					onChange={(e) => setAisle(e.target.value as Category)}
+					onChange={(e) => setAisle(e.target.value)}
 				>
-					{AISLES.map((aisle) => (
-						<option key={aisle} value={aisle}>
-							{CATEGORY_LABELS[aisle]}
+					{aisles.map((aisle) => (
+						<option key={aisle.id} value={aisle.id}>
+							{aisle.name}
 						</option>
 					))}
 				</PickerRow>

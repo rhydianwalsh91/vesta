@@ -1,4 +1,9 @@
-import type { Category } from "@vesta/shared";
+import {
+	type Aisle,
+	type AislesInput,
+	DEFAULT_AISLES,
+	OTHER_AISLE,
+} from "@vesta/shared";
 import { type Db, ObjectId } from "mongodb";
 import { collections, type IngredientDoc } from "./db.js";
 
@@ -25,7 +30,7 @@ export async function findOrCreateIngredient(
 		householdId,
 		name,
 		aliases: [],
-		category: "other",
+		category: OTHER_AISLE,
 		baseUnit: "unit",
 		schemaVersion: 1,
 	};
@@ -38,7 +43,7 @@ export async function setIngredientCategory(
 	db: Db,
 	householdId: string,
 	ingredientId: string,
-	category: Category,
+	category: string,
 ): Promise<boolean> {
 	const r = await collections(db).ingredients.updateOne(
 		{ _id: new ObjectId(ingredientId), householdId },
@@ -46,4 +51,33 @@ export async function setIngredientCategory(
 	);
 	// matched, not modified: setting the aisle it already has is still a success.
 	return r.matchedCount === 1;
+}
+
+// The household's aisles in shop order, or the defaults until it saves its own.
+export async function getAisles(db: Db, householdId: string): Promise<Aisle[]> {
+	const doc = await collections(db).settings.findOne({ _id: householdId });
+	return doc?.aisles ?? DEFAULT_AISLES;
+}
+
+// Saves every aisle, in shop order; a new one (no id) gets one. Other always
+// stays, last if it was left out. Ingredients in a removed aisle keep its id
+// and show under Other (getList, getPantry), so there's nothing to move.
+export async function setAisles(
+	db: Db,
+	householdId: string,
+	input: AislesInput,
+): Promise<Aisle[]> {
+	const aisles: Aisle[] = input.map(({ id, name, icon }) => ({
+		id: id ?? new ObjectId().toHexString(),
+		name,
+		...(icon && { icon }),
+	}));
+	if (!aisles.some((a) => a.id === OTHER_AISLE))
+		aisles.push({ id: OTHER_AISLE, name: "Other" });
+	await collections(db).settings.updateOne(
+		{ _id: householdId },
+		{ $set: { aisles } },
+		{ upsert: true },
+	);
+	return aisles;
 }

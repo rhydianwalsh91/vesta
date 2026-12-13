@@ -1,0 +1,52 @@
+/* Rows begin with an aisle icon, so their hairlines start at the text
+   (16px padding + 32px icon + 12px gap). */
+.aisles {
+	--row-inset: 60px;
+}
+
+/* The row's icon and name: tap to rename or delete. It reaches the row's
+   left edge, so the padding is the button's own. */
+.open {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: var(--row-height);
+	margin-left: calc(-1 * var(--space-2));
+	padding: 6px 0 6px var(--space-2);
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+.note {
+	padding: 0 var(--space-2);
+	font: var(--text-footnote);
+	color: var(--secondary);
+}
+
+/* Every icon, to pick one: the aisle's own is ringed. */
+.icons {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+	gap: var(--space-1);
+}
+
+.icon {
+	display: grid;
+	place-items: center;
+	padding: 4px;
+	border: 2px solid transparent;
+	border-radius: 14px;
+	background: none;
+	cursor: pointer;
+}
+
+.icon[aria-pressed="true"] {
+	border-color: var(--accent);
+}

@@ -1,0 +1,17 @@
+/* Only the grip starts a drag (touch-action: none stops it scrolling the
+   page instead). It reaches the row's right edge, for a big target. */
+.grip {
+	flex: none;
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	width: 44px;
+	margin-left: auto;
+	margin-right: calc(-1 * var(--space-2));
+	color: var(--tertiary);
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	cursor: grab;
+}

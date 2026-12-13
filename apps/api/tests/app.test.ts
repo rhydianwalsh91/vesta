@@ -309,6 +309,44 @@ describe("app", () => {
 		).toBe(400);
 	});
 
+	it("PUT /api/aisles saves the aisles, and an ingredient can move to a new one", async () => {
+		const added = await (
+			await send("POST", "/api/shopping/entries", { name: "Seeds" })
+		).json();
+
+		const res = await send("PUT", "/api/aisles", [
+			{ id: "dairy", name: "Dairy" },
+			{ name: "Garden" },
+		]);
+		const aisles = await res.json();
+		expect(aisles).toMatchObject([
+			{ id: "dairy" },
+			{ name: "Garden" },
+			{ id: "other" },
+		]);
+		expect(await (await send("GET", "/api/aisles")).json()).toEqual(aisles);
+
+		const path = `/api/ingredients/${added.entry.ingredientId}`;
+		expect((await send("PATCH", path, { category: "bakery" })).status).toBe(
+			400,
+		);
+		expect((await send("PATCH", path, { category: aisles[1].id })).status).toBe(
+			204,
+		);
+		expect(await getShopping()).toMatchObject([{ category: aisles[1].id }]);
+	});
+
+	it("PUT /api/aisles returns 400 for a blank name or an aisle twice", async () => {
+		const twice = [
+			{ id: "dairy", name: "A" },
+			{ id: "dairy", name: "B" },
+		];
+		expect((await send("PUT", "/api/aisles", [{ name: " " }])).status).toBe(
+			400,
+		);
+		expect((await send("PUT", "/api/aisles", twice)).status).toBe(400);
+	});
+
 	it("DELETE /api/pantry/:id deletes the item and frees its tag", async () => {
 		const item = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 

@@ -14,6 +14,7 @@ import {
 	SkeletonList,
 	StatusPill,
 } from "../ui";
+import { useAisles } from "../useAisles";
 import styles from "./HomePage.module.css";
 import { EntryRow, fetchList } from "./ListPage";
 import { fetchPantry } from "./PantryPage";
@@ -45,6 +46,7 @@ export function HomePage() {
 	const out = items?.filter((item) => item.status === "out");
 	// Out first: those are the more urgent.
 	const running = [...(out ?? []), ...(low ?? [])];
+	const { iconOf } = useAisles();
 	const now = new Date();
 
 	return (
@@ -106,7 +108,7 @@ export function HomePage() {
 								to={`/pantry?item=${item.id}`}
 								className={styles.lowCard}
 							>
-								<AisleIcon aisle={item.category} size={40} />
+								<AisleIcon icon={iconOf(item.category)} size={40} />
 								<span className={styles.lowName}>{item.name}</span>
 								{item.status !== "in" && <StatusPill status={item.status} />}
 							</Link>
