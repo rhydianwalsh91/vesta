@@ -417,7 +417,7 @@ export function createApp(db: Db, auth: Auth, lookup = lookupBarcode) {
 				},
 			)
 
-			// Say how much of an item is left (low or out puts it on the list), or where it's kept.
+			// Say how much of an item is left (out, or low if it's used regularly, puts it on the list), how often it's used, or where it's kept.
 			.patch(
 				"/api/pantry/:itemId",
 				zValidator("param", ItemParamSchema),

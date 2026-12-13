@@ -45,6 +45,13 @@ const LEFT: Record<PantryStatus, string> = {
 	out: "Out",
 };
 
+// How often it's used: regular things go on the list when they're low,
+// occasional ones only when they're out.
+const USE = [
+	["regular", "Regularly"],
+	["occasional", "Now and then"],
+] as const;
+
 // How a section's items are ordered. addedAt is an ISO date, so comparing it
 // as text sorts by date.
 const SORTS = {
@@ -438,10 +445,21 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 			]),
 	});
 	const itemParam = { param: { itemId: item.id } };
-	const patch = (json: { status?: PantryStatus; locationId?: string }) =>
+	// Shows at once (moving a control's thumb), then saves; the pantry reloads
+	// once it's saved.
+	const patch = (json: {
+		status?: PantryStatus;
+		regular?: boolean;
+		locationId?: string;
+	}) => {
+		if (json.locationId === undefined)
+			queryClient.setQueryData<PantryEntry[]>(["pantry"], (items) =>
+				items?.map((i) => (i.id === item.id ? { ...i, ...json } : i)),
+			);
 		change.mutate(() =>
 			client.api.pantry[":itemId"].$patch({ ...itemParam, json }),
 		);
+	};
 	// Most items don't need their own sticker (their location's tag lists them),
 	// so a tag is only made when you ask. Asking again before it's on a sticker
 	// gives the same one.
@@ -455,6 +473,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	});
 	const { shop, undo, undoShop, del, remove } = useItemActions(item);
 	const { aisles, nameOf } = useAisles();
+	const regular = item.regular !== false;
 
 	return (
 		<div className={styles.details}>
@@ -543,14 +562,22 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					label="How much is left"
 					value={item.status}
 					options={Object.entries(LEFT) as [PantryStatus, string][]}
-					onChange={(status) => {
-						// Move the thumb now; the pantry reloads once it's saved.
-						queryClient.setQueryData<PantryEntry[]>(["pantry"], (items) =>
-							items?.map((i) => (i.id === item.id ? { ...i, status } : i)),
-						);
-						patch({ status });
-					}}
+					onChange={(status) => patch({ status })}
 				/>
+			</Section>
+
+			<Section title="How often you use it">
+				<SegmentedControl
+					label="How often you use it"
+					value={regular ? "regular" : "occasional"}
+					options={USE}
+					onChange={(use) => patch({ regular: use === "regular" })}
+				/>
+				<p className={styles.footnote}>
+					{regular
+						? "Goes on the shopping list when it's low."
+						: "Goes on the shopping list only when it's out."}
+				</p>
 			</Section>
 
 			<Section>

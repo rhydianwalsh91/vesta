@@ -82,6 +82,35 @@ describe("low or out", () => {
 		]);
 	});
 
+	it("an occasional item goes on the list when it's out, not when it's low", async () => {
+		const saffron = await assignTag(db(), "h1", "abc234", { name: "Saffron" });
+
+		await updatePantryItem(
+			db(),
+			"h1",
+			saffron.id,
+			{ status: "low", regular: false },
+			"u1",
+		);
+		expect(await getList(db(), "h1")).toEqual([]);
+		expect(await getPantry(db(), "h1")).toMatchObject([
+			{ status: "low", regular: false },
+		]);
+
+		await updatePantryItem(db(), "h1", saffron.id, { status: "out" }, "u1");
+		expect(await getList(db(), "h1")).toMatchObject([{ name: "Saffron" }]);
+	});
+
+	it("making a low item regular puts it on the list", async () => {
+		const saffron = await assignTag(db(), "h1", "abc234", { name: "Saffron" });
+		await updatePantryItem(db(), "h1", saffron.id, { regular: false }, "u1");
+		await updatePantryItem(db(), "h1", saffron.id, { status: "low" }, "u1");
+		expect(await getList(db(), "h1")).toEqual([]);
+
+		await updatePantryItem(db(), "h1", saffron.id, { regular: true }, "u1");
+		expect(await getList(db(), "h1")).toMatchObject([{ name: "Saffron" }]);
+	});
+
 	it("plenty, or just moving it, adds nothing", async () => {
 		const oil = await assignTag(db(), "h1", "abc234", { name: "Olive oil" });
 		const { id } = await addLocation(db(), "h1", "Cupboard");

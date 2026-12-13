@@ -129,8 +129,8 @@ export function ListPage() {
 						Done does the same for everything ticked at once.
 					</li>
 					<li>
-						Marking something Low or Out in the Pantry puts it here
-						automatically.
+						Marking something Out in the Pantry puts it here automatically, and
+						Low does too if you use it regularly.
 					</li>
 				</ul>
 			</Sheet>
