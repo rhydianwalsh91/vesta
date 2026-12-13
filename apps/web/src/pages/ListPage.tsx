@@ -6,6 +6,8 @@ import {
 	type ListEntry,
 } from "@vesta/shared";
 import { useState } from "react";
+import { useOutletContext } from "react-router";
+import type { OpenAdd } from "../AddForm";
 import { client } from "../api";
 import {
 	AisleIcon,
@@ -23,6 +25,7 @@ import {
 	Stepper,
 } from "../ui";
 import styles from "./ListPage.module.css";
+import { fetchPantry } from "./PantryPage";
 
 // The Hono client doesn't throw on 4xx/5xx, so do it here or Query would
 // treat an error body as the list.
@@ -41,6 +44,7 @@ export function ListPage() {
 		isError,
 	} = useQuery({ queryKey: ["shopping"], queryFn: fetchList });
 	const [help, setHelp] = useState(false);
+	const openAdd = useOutletContext<OpenAdd>();
 	// The entry whose menu (More, or a long press) is open. Found by id on
 	// every render, so it shows each change and shuts once the entry's gone.
 	const [moreId, setMoreId] = useState<string | null>(null);
@@ -95,14 +99,28 @@ export function ListPage() {
 				onClose={() => setMoreId(null)}
 				title={more?.name ?? ""}
 			>
-				{more && <EntryMenu key={more.id} entry={more} />}
+				{more && (
+					<EntryMenu
+						key={more.id}
+						entry={more}
+						onAddToPantry={() => {
+							setMoreId(null);
+							openAdd("pantry", more.name);
+						}}
+					/>
+				)}
 			</Sheet>
 			<Sheet open={help} onClose={() => setHelp(false)} title="Using the list">
 				<ul className={styles.help}>
 					<li>Tick things off as they go in the trolley.</li>
 					<li>
-						Swipe an item right: <strong>Restocked</strong> takes it off and
-						sets it back to plenty in the pantry.
+						Things kept in the pantry say so under their name. Swipe one right:{" "}
+						<strong>Restocked</strong> takes it off and sets it back to plenty
+						there.
+					</li>
+					<li>
+						Anything else is a one-off (chicken this week). Swipe it right to{" "}
+						<strong>Add to pantry</strong> if you start keeping it in.
 					</li>
 					<li>
 						Swipe it left to <strong>Remove</strong> it, or for{" "}
@@ -123,8 +141,9 @@ export function ListPage() {
 	);
 }
 
-// Everything ticked. Restock: you bought them, so the pantry has plenty again.
-// Clear: just off the list. Both ask first.
+// Everything ticked. Restock: you bought them, so what's kept in the pantry
+// has plenty again (one-offs just come off). Clear: just off the list. Both
+// ask first.
 function Done({
 	entries,
 	onMore,
@@ -160,7 +179,7 @@ function Done({
 						onClick={() => {
 							if (
 								window.confirm(
-									`Restock ${items}? They come off the list and go back to plenty in the pantry.`,
+									`Restock ${items}? They come off the list, and anything kept in the pantry goes back to plenty.`,
 								)
 							)
 								mutate(() => client.api.shopping.checked.restock.$post());
@@ -191,6 +210,19 @@ function Done({
 			)}
 		</Section>
 	);
+}
+
+// The pantry item an entry restocks: one with the same ingredient, so
+// "paprika" typed on the list counts too. None means it's a one-off (chicken
+// this week): restocking it just takes it off the list. oneOff is false while
+// the pantry loads, so nothing is hidden by mistake.
+function usePantryItem(entry: ListEntry) {
+	const { data: items } = useQuery({
+		queryKey: ["pantry"],
+		queryFn: fetchPantry,
+	});
+	const item = items?.find((i) => i.ingredientId === entry.ingredientId);
+	return { item, oneOff: items !== undefined && !item };
 }
 
 // Every change to one entry: tick, quantity, aisle, restock, remove. One
@@ -247,8 +279,10 @@ function useEntryActions(entry: ListEntry) {
 	};
 }
 
-// One entry: tick it, swipe right for Restocked, swipe left for More or
-// Remove, or hold it for More. The quantity only shows when it's over 1.
+// One entry: tick it, swipe left for More or Remove, or hold it for More.
+// Swipe right: Restocked for a pantry thing (it says so, and where it's kept,
+// under its name), or Add to pantry for a one-off. The quantity only shows
+// when it's over 1.
 function EntryRow({
 	entry,
 	onMore,
@@ -257,6 +291,8 @@ function EntryRow({
 	onMore: (id: string) => void;
 }) {
 	const { change, patch, remove, restock } = useEntryActions(entry);
+	const { item, oneOff } = usePantryItem(entry);
+	const openAdd = useOutletContext<OpenAdd>();
 	const amount = entry.unit
 		? `${entry.qty} ${entry.unit}`
 		: entry.qty > 1 && `×${entry.qty}`;
@@ -266,9 +302,22 @@ function EntryRow({
 			layoutId={entry.id}
 			onLongPress={() => onMore(entry.id)}
 			leadingActions={
-				<Button variant="primary" disabled={change.isPending} onClick={restock}>
-					Restocked
-				</Button>
+				oneOff ? (
+					<Button
+						variant="primary"
+						onClick={() => openAdd("pantry", entry.name)}
+					>
+						Add to pantry
+					</Button>
+				) : (
+					<Button
+						variant="primary"
+						disabled={change.isPending}
+						onClick={restock}
+					>
+						Restocked
+					</Button>
+				)
 			}
 			actions={
 				<>
@@ -293,16 +342,33 @@ function EntryRow({
 			>
 				{/* The same icon as its pantry row, so the two lists look alike. */}
 				<AisleIcon aisle={entry.category} />
-				<span className={styles.name}>{entry.name}</span>
+				<span className={styles.name}>
+					<span className={styles.title}>{entry.name}</span>
+					{item && (
+						<span className={styles.where}>
+							Pantry{item.locationName && ` · ${item.locationName}`}
+						</span>
+					)}
+				</span>
 			</Checkbox>
 		</ListRow>
 	);
 }
 
 // The menu for one entry (More, or a long press): how many, which aisle,
-// Restocked, Remove.
-function EntryMenu({ entry }: { entry: ListEntry }) {
+// then Restocked for a pantry thing, or Add to pantry for a one-off, and
+// Remove. Add to pantry opens Add on its Pantry tab with the name typed in,
+// to pick where it's kept. A pantry item by the same name shares the entry's
+// ingredient, so the entry becomes a pantry thing as soon as it's added.
+function EntryMenu({
+	entry,
+	onAddToPantry,
+}: {
+	entry: ListEntry;
+	onAddToPantry: () => void;
+}) {
 	const { change, patch, remove, restock, setAisle } = useEntryActions(entry);
+	const { oneOff } = usePantryItem(entry);
 
 	return (
 		<>
@@ -336,9 +402,21 @@ function EntryMenu({ entry }: { entry: ListEntry }) {
 				</PickerRow>
 			</List>
 			{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
-			<Button variant="primary" disabled={change.isPending} onClick={restock}>
-				Restocked
-			</Button>
+			{oneOff ? (
+				<>
+					<Button variant="primary" onClick={onAddToPantry}>
+						Add to pantry
+					</Button>
+					<p className={styles.note}>
+						A one-off, not kept in the pantry. Add it if you always keep some
+						in.
+					</p>
+				</>
+			) : (
+				<Button variant="primary" disabled={change.isPending} onClick={restock}>
+					Restocked
+				</Button>
+			)}
 			<Button
 				variant="destructive"
 				disabled={change.isPending}

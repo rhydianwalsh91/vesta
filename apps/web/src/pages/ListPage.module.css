@@ -25,15 +25,26 @@
 	color: var(--secondary);
 }
 
+/* The name, with "Pantry · Bathroom" under it for things kept in. */
 .name {
 	flex: 1;
 	min-width: 0;
+	display: grid;
 	overflow-wrap: anywhere;
+}
+
+.title {
 	transition: color var(--duration) var(--ease);
 }
 
-/* A ticked row fades back and is struck through. */
-label:has(input:checked) .name {
+.where {
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
+}
+
+/* A ticked row fades back and its name is struck through. */
+label:has(input:checked) .title {
 	color: var(--secondary);
 	text-decoration: line-through;
 }
@@ -62,6 +73,14 @@ label:has(input:checked) > span:first-of-type {
 	min-height: 32px;
 	padding: 0;
 	font: var(--text-subhead);
+}
+
+/* A quiet line in the menu, saying what a one-off is. */
+.note {
+	padding: 0 var(--space-2);
+	font: var(--text-footnote);
+	font-weight: 400;
+	color: var(--secondary);
 }
 
 /* How to use the list, in its sheet: a list with room between the points. */
