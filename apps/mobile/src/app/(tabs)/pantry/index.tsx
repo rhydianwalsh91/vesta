@@ -314,32 +314,43 @@ function Row({
 			{/* Gesture Handler's Pressable, so a swipe cancels the tap. Its style must
 			    be plain (Link merges it), so the pressed grey is a child instead. */}
 			<Link href={{ pathname: "/item/[id]", params: { id: item.id } }} asChild>
-				<RowPressable style={styles.row}>
-					{({ pressed }) => (
-						<>
-							{pressed && <View style={styles.rowPressed} />}
-							<AisleIcon icon={icon} />
-							<View style={styles.text}>
-								<Text style={styles.name} numberOfLines={1}>
-									{item.name}
-								</Text>
-								{where && (
-									<Text style={styles.where} numberOfLines={1}>
-										{where}
+				<Link.Trigger>
+					<RowPressable style={styles.row}>
+						{({ pressed }) => (
+							<>
+								{pressed && <View style={styles.rowPressed} />}
+								<AisleIcon icon={icon} />
+								<View style={styles.text}>
+									<Text style={styles.name} numberOfLines={1}>
+										{item.name}
 									</Text>
-								)}
-							</View>
-							{item.status === "low" && <Text style={styles.low}>Low</Text>}
-							{item.status === "out" && <Text style={styles.out}>Out</Text>}
-							<SymbolView
-								name="chevron.right"
-								tintColor={Color.ios.tertiaryLabel}
-								size={14}
-								weight="semibold"
-							/>
-						</>
-					)}
-				</RowPressable>
+									{where && (
+										<Text style={styles.where} numberOfLines={1}>
+											{where}
+										</Text>
+									)}
+								</View>
+								{item.status === "low" && <Text style={styles.low}>Low</Text>}
+								{item.status === "out" && <Text style={styles.out}>Out</Text>}
+								<SymbolView
+									name="chevron.right"
+									tintColor={Color.ios.tertiaryLabel}
+									size={14}
+									weight="semibold"
+								/>
+							</>
+						)}
+					</RowPressable>
+				</Link.Trigger>
+				{/* iOS's long-press menu, with the same actions as the swipes. */}
+				<Link.Menu>
+					<Link.MenuAction icon="cart.badge.plus" onPress={() => shop.mutate()}>
+						Add to list
+					</Link.MenuAction>
+					<Link.MenuAction icon="trash" destructive onPress={remove}>
+						Delete
+					</Link.MenuAction>
+				</Link.Menu>
 			</Link>
 			{shop.data && (
 				<View style={styles.status}>
