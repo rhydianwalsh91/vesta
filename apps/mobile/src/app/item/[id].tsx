@@ -7,10 +7,15 @@ import type {
 	UpdatePantryItemInput,
 } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
+import { Image } from "expo-image";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
 import { Color, router, useLocalSearchParams } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
+	ActionSheetIOS,
 	ActivityIndicator,
+	Alert,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -32,6 +37,24 @@ const LEFT: Record<PantryStatus, string> = {
 // Regular things go on the list when they're low, occasional ones only when out.
 const USE = { regular: "Regularly", occasional: "Now and then" };
 type Use = keyof typeof USE;
+
+// Phone photos are several MB. Shrink to 1024px on the long side, as a JPEG
+// (~150 KB), before it leaves the phone.
+async function shrink({ uri, width, height }: ImagePicker.ImagePickerAsset) {
+	const size =
+		width >= height
+			? { width: Math.min(width, 1024) }
+			: { height: Math.min(height, 1024) };
+	const image = await ImageManipulator.manipulate(uri)
+		.resize(size)
+		.renderAsync();
+	const { uri: small } = await image.saveAsync({
+		format: SaveFormat.JPEG,
+		compress: 0.8,
+	});
+	// fetch can read a file on the phone, which gives the upload its body.
+	return (await fetch(small)).blob();
+}
 
 // One pantry item, in a sheet over the pantry. It reads the pantry's cache, so
 // it opens instantly and shows each change as soon as the pantry reloads.
@@ -117,6 +140,42 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				}),
 		);
 	const regular = item.regular !== false;
+	const photo = client.api.pantry[":itemId"].photo;
+
+	// iOS's action sheet: camera or library. The new photo shows once it's saved.
+	const pickPhoto = () =>
+		ActionSheetIOS.showActionSheetWithOptions(
+			{
+				options: ["Take photo", "Choose from library", "Cancel"],
+				cancelButtonIndex: 2,
+			},
+			async (choice) => {
+				if (choice === 2) return;
+				const camera = choice === 0;
+				if (
+					camera &&
+					!(await ImagePicker.requestCameraPermissionsAsync()).granted
+				) {
+					Alert.alert("No camera access", "Allow the camera in Settings.");
+					return;
+				}
+				const pick = camera
+					? ImagePicker.launchCameraAsync
+					: ImagePicker.launchImageLibraryAsync;
+				const result = await pick({ mediaTypes: ["images"] });
+				const asset = result.assets?.[0];
+				if (result.canceled || !asset) return;
+				change.mutate(async () =>
+					photo.$put(
+						{
+							param: { itemId: item.id },
+							header: { "content-type": "image/jpeg" },
+						},
+						{ init: { body: await shrink(asset) } },
+					),
+				);
+			},
+		);
 
 	return (
 		<ScrollView contentContainerStyle={styles.sheet}>
@@ -154,6 +213,12 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						}}
 					/>
 				)}
+				<Tile
+					icon="camera"
+					label="Photo"
+					disabled={change.isPending}
+					onPress={pickPhoto}
+				/>
 			</View>
 			{shop.data && (
 				<Text style={styles.footnote}>
@@ -243,6 +308,18 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 
 			{(change.isError || shop.isError || undo.isError || del.isError) && (
 				<Text style={styles.error}>Couldn't do that. Try again.</Text>
+			)}
+			{item.photoAt && (
+				<Image
+					// ?v= changes with each new photo, so the old one isn't shown from cache.
+					source={{
+						uri: `${photo.$url({ param: { itemId: item.id } })}?v=${item.photoAt}`,
+					}}
+					style={styles.photo}
+					contentFit="cover"
+					transition={200}
+					accessibilityLabel={item.name}
+				/>
 			)}
 			<Text style={styles.footnote}>
 				Added{" "}
@@ -348,6 +425,12 @@ const styles = StyleSheet.create({
 	tileText: { fontSize: 15, fontWeight: "600", color: accent },
 	tileTextPrimary: { color: onAccent },
 	pressed: { opacity: 0.6 },
+	photo: {
+		width: "100%",
+		aspectRatio: 4 / 3,
+		borderRadius: 16,
+		borderCurve: "continuous",
+	},
 	deleteRow: { minHeight: 48, justifyContent: "center" },
 	delete: { fontSize: 17, color: Color.ios.systemRed },
 	gone: { marginTop: 48, textAlign: "center", color: Color.ios.secondaryLabel },

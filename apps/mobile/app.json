@@ -7,6 +7,6 @@
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "automatic",
 		"scheme": "vesta",
-		"plugins": ["expo-router", "expo-sqlite"]
+		"plugins": ["expo-router", "expo-sqlite", "expo-image"]
 	}
 }
