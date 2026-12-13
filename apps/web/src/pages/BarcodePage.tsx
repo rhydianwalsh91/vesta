@@ -4,7 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { client } from "../api";
 import { LocationSelect } from "../LocationSelect";
-import { Alert, Button, Field, Form, Input, Page, Select } from "../ui";
+import { Alert, Button, Field, Form, Input, List, Page, Select } from "../ui";
 import styles from "./BarcodePage.module.css";
 import { fetchPantry } from "./PantryPage";
 
@@ -154,12 +154,12 @@ function WhatIsIt({
 								required
 							/>
 						</Field>
-						<Field label="Where it's kept">
+						<List>
 							<LocationSelect
 								value={locationId}
 								onChange={(e) => setLocationId(e.target.value)}
 							/>
-						</Field>
+						</List>
 					</>
 				)}
 				<Button type="submit" variant="primary" disabled={save.isPending}>

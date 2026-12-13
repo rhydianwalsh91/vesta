@@ -6,7 +6,7 @@ import styles from "./AddForm.module.css";
 import { client } from "./api";
 import { LocationSelect } from "./LocationSelect";
 import { TagUrl } from "./pages/TagUrl";
-import { Alert, Button, Field, Form, Input, ScanIcon } from "./ui";
+import { Alert, Button, Field, Form, Input, List, ScanIcon } from "./ui";
 
 export type AddTarget = "shopping" | "pantry" | "tag";
 
@@ -85,6 +85,8 @@ function ShoppingForm() {
 					ref={input}
 					aria-label="Item to add"
 					placeholder="Add an item"
+					// Not a name or address: stops iOS offering to AutoFill a contact.
+					autoComplete="off"
 					value={name}
 					onChange={(e) => setName(e.target.value)}
 					required
@@ -133,15 +135,16 @@ function PantryForm() {
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 						placeholder="e.g. Olive oil"
+						autoComplete="off"
 						required
 					/>
 				</Field>
-				<Field label="Where it's kept">
+				<List>
 					<LocationSelect
 						value={locationId}
 						onChange={(e) => setLocationId(e.target.value)}
 					/>
-				</Field>
+				</List>
 				<Button type="submit" variant="primary">
 					Add
 				</Button>
