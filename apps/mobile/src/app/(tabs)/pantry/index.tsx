@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
 import { Color, router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	Pressable,
@@ -12,6 +12,7 @@ import {
 	Text,
 	View,
 } from "react-native";
+import type { SearchBarCommands } from "react-native-screens";
 import { AisleIcon } from "../../../AisleIcon";
 import { pantryQuery } from "../../../queries";
 import { accent, card, onAccent } from "../../../theme";
@@ -42,6 +43,7 @@ export default function PantryScreen() {
 	const { data: items, isPending, isError } = useQuery(pantryQuery);
 	const { iconOf } = useAisles();
 	const [query, setQuery] = useState("");
+	const search = useRef<SearchBarCommands>(null);
 	const words = query.trim().toLocaleLowerCase();
 	const places = byLocation(items ?? []);
 	const inParam = useLocalSearchParams<{ in?: string }>().in ?? "";
@@ -70,6 +72,7 @@ export default function PantryScreen() {
 	return (
 		<>
 			<Stack.SearchBar
+				ref={search}
 				placeholder="Search"
 				// Filter the list as you type, rather than dimming it.
 				obscureBackground={false}
@@ -78,6 +81,11 @@ export default function PantryScreen() {
 			/>
 			<SectionList
 				contentInsetAdjustmentBehavior="automatic"
+				// Touching the list puts search away: just the keyboard once you've
+				// typed (the results stay), the whole search if you haven't.
+				onTouchStart={() =>
+					query ? search.current?.blur() : search.current?.cancelSearch()
+				}
 				contentContainerStyle={styles.list}
 				sections={byLocation(shown)}
 				keyExtractor={(item) => item.id}
