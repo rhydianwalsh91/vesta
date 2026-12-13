@@ -1,0 +1,25 @@
+.label {
+	flex: none;
+}
+
+/* Over the whole row (ListRow's .row is position: relative), but unseen.
+   17px all the same: iOS zooms in on a smaller select. */
+.select {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	opacity: 0;
+	font-size: 17px;
+	cursor: pointer;
+}
+
+.select:disabled {
+	cursor: default;
+}
+
+/* The select is invisible, so its focus ring goes on the row. */
+.label:has(.select:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+	border-radius: 4px;
+}

@@ -1,36 +1,85 @@
+/* Rows draw their own hairline, inset to start where the text does: set
+   --row-inset on the list when its rows begin with an icon. */
 .item {
-	border-bottom: 1px solid var(--border);
+	position: relative;
 }
 
-/* Full-width rows with 48px tap targets. */
+.item + .item::before {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	right: 0;
+	left: var(--row-inset, var(--space-2));
+	height: 1px;
+	/* Half a pixel: a true hairline on Retina screens. */
+	scale: 1 0.5;
+	transform-origin: top;
+	background: var(--separator);
+	pointer-events: none;
+}
+
+/* The first and last rows round their own corners to match the List. No
+   overflow: hidden on the List instead: on iOS, a swipe row (a scroller)
+   inside a rounded clip can fail to draw at all. A swipe row's own corners
+   clip its actions. */
+.item:first-child > :first-child {
+	border-top-left-radius: var(--radius-card);
+	border-top-right-radius: var(--radius-card);
+}
+
+.item:last-child > :last-child {
+	border-bottom-left-radius: var(--radius-card);
+	border-bottom-right-radius: var(--radius-card);
+}
+
+/* position: relative so a picker's invisible <select> can cover the row. */
 .row {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	min-height: 48px;
+	min-height: var(--row-height);
+	padding: 0 var(--space-2);
+	background: var(--surface);
+	transition: background-color var(--duration-fast) var(--ease);
 }
 
-/* A ticked row is done, so it fades back. */
-.row:has(input:checked) {
-	color: var(--muted);
+/* Pressing anywhere in a row lights the row, like iOS, instead of the
+   shrink every other button does. */
+.row:active {
+	background: color-mix(in srgb, var(--label) 7%, var(--surface));
+}
+
+.row > :is(button, a, label):active {
+	scale: none;
+	opacity: 1;
+}
+
+/* Holding a row opens its menu, so don't select its text or show iOS's callout. */
+.row[data-hold="true"] {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
 }
 
 .trailing {
 	margin-left: auto;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	color: var(--muted);
+	gap: var(--space-1);
+	color: var(--secondary);
 }
 
 .details {
 	display: grid;
 	gap: 12px;
-	padding-bottom: 12px;
+	padding: 0 var(--space-2) 12px var(--row-inset, var(--space-2));
+	background: var(--surface);
 }
 
-/* Swiping is the browser's own sideways scrolling, snapping either to the
-   row or to its actions: no gesture code, and it moves like the rest of iOS. */
+/* Swiping is the browser's own sideways scrolling, snapping to the row or to
+   its actions: no gesture code, and it moves like the rest of iOS. */
 .swipe {
 	display: flex;
 	overflow-x: auto;
@@ -49,13 +98,39 @@
 
 .swipe > .row {
 	flex: 0 0 100%;
+	box-sizing: border-box;
 	scroll-snap-align: start;
 }
 
 .actions {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding-left: 12px;
 	scroll-snap-align: end;
+}
+
+.leading {
+	scroll-snap-align: start;
+}
+
+/* Full-height filled blocks, like iOS's swipe actions. */
+.actions > button {
+	min-width: 84px;
+	min-height: 100%;
+	padding: 0 var(--space-2);
+	border-radius: 0;
+	font: var(--text-subhead);
+	font-weight: 600;
+}
+
+.actions > button:active {
+	scale: none;
+}
+
+.actions > button[data-variant="destructive"] {
+	background: var(--swipe-red);
+	color: #fff;
+}
+
+.actions > button[data-variant="neutral"] {
+	background: var(--swipe-grey);
+	color: #fff;
 }

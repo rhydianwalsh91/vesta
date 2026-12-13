@@ -1,0 +1,17 @@
+.pill {
+	flex: none;
+	padding: 2px 8px;
+	border-radius: var(--radius-pill);
+	font: var(--text-footnote);
+	font-weight: 600;
+}
+
+.pill[data-status="low"] {
+	background: var(--low-tint);
+	color: var(--low);
+}
+
+.pill[data-status="out"] {
+	background: var(--out-tint);
+	color: var(--out);
+}

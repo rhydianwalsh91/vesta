@@ -1,0 +1,66 @@
+/* A grey track with a white thumb that slides to the chosen option.
+   --index and --count (set inline) place the thumb. */
+.control {
+	position: relative;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	min-height: 40px;
+	padding: 2px;
+	border-radius: 12px;
+	background: var(--fill);
+}
+
+.control::before {
+	content: "";
+	position: absolute;
+	top: 2px;
+	bottom: 2px;
+	left: 2px;
+	width: calc((100% - 4px) / var(--count));
+	translate: calc(var(--index) * 100%) 0;
+	border-radius: 10px;
+	background: light-dark(#fff, rgb(255 255 255 / 0.2));
+	box-shadow:
+		0 3px 8px rgb(0 0 0 / 0.12),
+		0 1px 1px rgb(0 0 0 / 0.04);
+	transition: translate var(--duration) var(--ease);
+}
+
+/* Nothing chosen: no thumb. */
+.control[data-empty="true"]::before {
+	display: none;
+}
+
+/* Above the thumb. A 44px tap target: the track's 2px padding plus 40px. */
+.option {
+	position: relative;
+	display: grid;
+	place-items: center;
+	padding: 0 var(--space-1);
+	font: var(--text-subhead);
+	font-weight: 500;
+	color: var(--label);
+	text-align: center;
+	cursor: pointer;
+	transition: scale var(--duration-fast) var(--ease);
+}
+
+.option:has(:checked) {
+	font-weight: 600;
+}
+
+.option:active {
+	scale: 0.95;
+}
+
+.option:has(:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+	border-radius: 10px;
+}
+
+.option:has(:disabled) {
+	opacity: 0.4;
+	cursor: default;
+}

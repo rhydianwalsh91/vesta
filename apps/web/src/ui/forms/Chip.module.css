@@ -1,0 +1,57 @@
+/* 36px to see, 44px to tap (the ::after reaches 4px above and below). */
+.chip {
+	position: relative;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--label);
+	font: var(--text-subhead);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.chip::after {
+	content: "";
+	position: absolute;
+	inset: -4px 0;
+}
+
+.chip[aria-pressed="true"] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.chip svg {
+	width: 16px;
+	height: 16px;
+}
+
+.chip:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* Out to the screen's edges (past the page gutter), scrolling sideways. */
+.row {
+	display: flex;
+	min-width: 0;
+	border: 0;
+	gap: var(--space-1);
+	margin: 0 calc(-1 * var(--gutter));
+	padding: 4px var(--gutter);
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+
+.row::-webkit-scrollbar {
+	display: none;
+}

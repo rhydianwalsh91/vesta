@@ -1,33 +1,72 @@
-import type { ReactNode } from "react";
+import {
+	type MouseEvent,
+	type PointerEvent,
+	type ReactNode,
+	useRef,
+} from "react";
 import styles from "./ListRow.module.css";
 
-// trailing sits on the right (a quantity, a location, buttons).
-// details opens underneath the row (an edit panel, an error).
-// actions are hidden off the right edge: swipe the row left to show them,
-// like iOS Mail. A keyboard reaches them with Tab.
+// trailing sits on the right, in grey (a quantity, a value, a chevron).
+// details opens underneath the row (a message, an error).
+// actions are hidden off the right edge: swipe the row left to show them, like
+// iOS Mail. leadingActions are off the left edge: swipe right. Tapping one
+// slides the row shut again. A keyboard reaches them with Tab.
+// onLongPress: press and hold (or right-click) for more, like a context menu.
 export function ListRow({
 	children,
 	trailing,
 	details,
 	actions,
+	leadingActions,
+	onLongPress,
 }: {
 	children: ReactNode;
 	trailing?: ReactNode;
 	details?: ReactNode;
 	actions?: ReactNode;
+	leadingActions?: ReactNode;
+	onLongPress?: () => void;
 }) {
+	const swipe = useRef<HTMLDivElement>(null);
+	const leading = useRef<HTMLDivElement>(null);
+	// Back to the row itself, past the leading actions.
+	const shut = () =>
+		swipe.current?.scrollTo({
+			left: leading.current?.offsetWidth ?? 0,
+			behavior: "smooth",
+		});
+	const hold = useLongPress(onLongPress);
+
 	const row = (
-		<div className={styles.row}>
+		<div className={styles.row} data-hold={!!onLongPress} {...hold}>
 			{children}
 			{trailing && <span className={styles.trailing}>{trailing}</span>}
 		</div>
 	);
 	return (
 		<li className={styles.item}>
-			{actions ? (
-				<div className={styles.swipe}>
+			{actions || leadingActions ? (
+				<div ref={swipe} className={styles.swipe}>
+					{leadingActions && (
+						<div
+							// Start on the row: scrolled just past these.
+							ref={(el) => {
+								leading.current = el;
+								if (el?.parentElement)
+									el.parentElement.scrollLeft = el.offsetWidth;
+							}}
+							className={`${styles.actions} ${styles.leading}`}
+							onClickCapture={shut}
+						>
+							{leadingActions}
+						</div>
+					)}
 					{row}
-					<div className={styles.actions}>{actions}</div>
+					{actions && (
+						<div className={styles.actions} onClickCapture={shut}>
+							{actions}
+						</div>
+					)}
 				</div>
 			) : (
 				row
@@ -35,4 +74,38 @@ export function ListRow({
 			{details && <div className={styles.details}>{details}</div>}
 		</li>
 	);
+}
+
+// Half a second's press. A scroll or swipe cancels it (iOS sends
+// pointercancel), and the tap that ends a long press is swallowed, so holding
+// a shopping row doesn't also tick it.
+function useLongPress(onLongPress?: () => void) {
+	const timer = useRef<number>(undefined);
+	const fired = useRef(false);
+	if (!onLongPress) return {};
+	const cancel = () => clearTimeout(timer.current);
+	return {
+		onPointerDown: (e: PointerEvent) => {
+			if (e.pointerType === "mouse") return; // right-click covers mice
+			fired.current = false;
+			timer.current = window.setTimeout(() => {
+				fired.current = true;
+				navigator.vibrate?.(10);
+				onLongPress();
+			}, 500);
+		},
+		onPointerUp: cancel,
+		onPointerLeave: cancel,
+		onPointerCancel: cancel,
+		onClickCapture: (e: MouseEvent) => {
+			if (!fired.current) return;
+			fired.current = false;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		onContextMenu: (e: MouseEvent) => {
+			e.preventDefault();
+			onLongPress();
+		},
+	};
 }

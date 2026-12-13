@@ -5,34 +5,44 @@
 //   never touches a page. Add every new component to this file, and give it
 //   a demo on the /ui page (pages/UiPage.tsx).
 // - A folder says what kind of thing a component is. Each component's
-//   .module.css sits next to it. Colours and spacing tokens live in index.css.
+//   .module.css sits next to it. Every colour, radius, space and type size is
+//   a token in tokens.css: use those, never raw values.
 // - A style only one page uses goes next to that page (pages/X.module.css).
 
 // Icons: Lucide (lucide.dev), named for what they mean here. They take the
 // text colour and hide from screen readers, so an icon-only button needs an aria-label.
 export {
 	Archive as PantryIcon,
+	ChevronRight as ChevronIcon,
 	Ellipsis as MoreIcon,
 	House as HomeIcon,
 	Info as InfoIcon,
 	Plus as PlusIcon,
 	ScanBarcode as ScanIcon,
+	Settings as SettingsIcon,
 	ShoppingCart as ShoppingIcon,
+	SlidersHorizontal as OptionsIcon,
 	X as CloseIcon,
 } from "lucide-react";
 // Buttons
 export { Button } from "./buttons/Button";
-// Feedback: telling you what happened
+// Feedback: telling you what happened, or how things stand
 export { Alert } from "./feedback/Alert";
+export { SkeletonList } from "./feedback/Skeleton";
+export { StatusPill } from "./feedback/StatusPill";
 // Forms: the form, its fields, and the controls that go in them
 export { Checkbox } from "./forms/Checkbox";
+export { Chip, ChipRow } from "./forms/Chip";
 export { Field } from "./forms/Field";
 export { Form } from "./forms/Form";
-export { Input } from "./forms/Input";
+export { Input, SearchInput } from "./forms/Input";
+export { PickerRow } from "./forms/PickerRow";
+export { SegmentedControl } from "./forms/SegmentedControl";
 export { Select } from "./forms/Select";
 export { Stepper } from "./forms/Stepper";
 export { AisleIcon } from "./icons/AisleIcon";
 // Layout: page structure
+export { Card } from "./layout/Card";
 export { Page } from "./layout/Page";
 export { Section } from "./layout/Section";
 // Lists
