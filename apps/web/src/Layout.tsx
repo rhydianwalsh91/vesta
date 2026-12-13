@@ -5,7 +5,6 @@ import {
 	HomeIcon,
 	PantryIcon,
 	PlusIcon,
-	ScanIcon,
 	Sheet,
 	ShoppingIcon,
 	TabBar,
@@ -13,8 +12,9 @@ import {
 	TabLink,
 } from "./ui";
 
-// Every page sits above the tab bar, like a phone app. Add opens a sheet that
-// starts on the pantry when you're on the pantry page, otherwise the list.
+// Every page sits above the floating tab bar, like a phone app. Add opens a
+// sheet that starts on the pantry when you're on the pantry page, otherwise
+// the list.
 export function Layout() {
 	const { pathname } = useLocation();
 	// What the sheet adds to; null while it's shut.
@@ -23,30 +23,35 @@ export function Layout() {
 	return (
 		<>
 			<Outlet />
-			<TabBar>
-				<TabLink to="/" end icon={<HomeIcon />}>
+			<TabBar
+				action={
+					<TabButton
+						icon={PlusIcon}
+						label="Add"
+						onClick={() =>
+							setAdding(pathname === "/pantry" ? "pantry" : "shopping")
+						}
+					/>
+				}
+			>
+				<TabLink to="/" end icon={HomeIcon}>
 					Home
 				</TabLink>
-				<TabLink to="/pantry" icon={<PantryIcon />}>
+				<TabLink to="/pantry" icon={PantryIcon}>
 					Pantry
 				</TabLink>
-				<TabLink to="/shopping" icon={<ShoppingIcon />}>
+				<TabLink to="/shopping" icon={ShoppingIcon}>
 					Shopping
 				</TabLink>
-				<TabLink to="/scan" icon={<ScanIcon />}>
-					Scan
-				</TabLink>
-				<TabButton
-					icon={<PlusIcon />}
-					onClick={() =>
-						setAdding(pathname === "/pantry" ? "pantry" : "shopping")
-					}
-				>
-					Add
-				</TabButton>
 			</TabBar>
 			<Sheet open={adding !== null} onClose={() => setAdding(null)} title="Add">
-				{adding && <AddForm target={adding} onTarget={setAdding} />}
+				{adding && (
+					<AddForm
+						target={adding}
+						onTarget={setAdding}
+						onClose={() => setAdding(null)}
+					/>
+				)}
 			</Sheet>
 		</>
 	);

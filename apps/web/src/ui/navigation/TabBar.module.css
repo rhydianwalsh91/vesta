@@ -1,49 +1,92 @@
-/* Fixed along the bottom, full width. The padding keeps the tabs clear of the
-   iPhone's home indicator (needs viewport-fit=cover in index.html). #root in
-   index.css leaves room for the bar's 56px so it never covers the page. */
-.bar {
+/* Floats over the page, a little above the iPhone's home indicator (needs
+   viewport-fit=cover in index.html). #root leaves room for it at the bottom.
+   The dock itself lets taps through; only the bar and button catch them. */
+.dock {
 	position: fixed;
-	inset: auto 0 0;
+	z-index: 10;
+	left: 0;
+	right: 0;
+	bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
 	display: flex;
 	justify-content: center;
-	padding-bottom: env(safe-area-inset-bottom);
-	background: var(--bg);
-	border-top: 1px solid var(--border);
+	align-items: center;
+	gap: 12px;
+	max-width: 32rem;
+	margin: 0 auto;
+	padding: 0 calc(var(--gutter) + env(safe-area-inset-left));
+	box-sizing: border-box;
+	pointer-events: none;
 }
 
-/* Icon over a small label. Each tab is a big, equal share of the bar. */
+/* Frosted glass: the page shows through, blurred, with a bright edge. */
+.bar {
+	background: color-mix(in srgb, var(--surface) 70%, transparent);
+	-webkit-backdrop-filter: blur(20px) saturate(180%);
+	backdrop-filter: blur(20px) saturate(180%);
+	box-shadow:
+		var(--shadow-float),
+		inset 0 0 0 0.5px
+		light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.12));
+}
+
+.bar {
+	flex: 1;
+	display: flex;
+	height: var(--tab-bar-height);
+	box-sizing: border-box;
+	padding: 4px;
+	border-radius: var(--radius-pill);
+	pointer-events: auto;
+}
+
+/* Icon over a small label, each an equal share of the bar. */
 .tab {
 	flex: 1;
-	max-width: 8rem;
-	min-height: 56px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 2px;
-	/* inherit, not just the family: a <button> has its own line-height too. */
-	font: inherit;
-	font-size: 12px;
-	color: var(--muted);
+	gap: 1px;
+	border-radius: var(--radius-pill);
+	color: var(--secondary);
+	font: var(--text-caption);
 	text-decoration: none;
-	/* TabButton is a <button>: drop its default box. */
-	background: none;
-	border: 0;
-	padding: 0;
-	cursor: pointer;
+	transition:
+		background-color var(--duration) var(--ease),
+		color var(--duration) var(--ease),
+		scale var(--duration-fast) var(--ease);
 }
 
-/* Side padding only, so the label lines up with the other tabs'. */
-.action svg {
-	box-sizing: content-box;
-	padding: 0 14px;
-	border-radius: 10px;
+/* The page you're on: accent colour, a filled icon, and a soft lozenge. */
+.tab[aria-current="page"] {
+	color: var(--accent);
+	background: var(--fill);
+	font-weight: 600;
+}
+
+.tab:focus-visible,
+.action:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* As tall as the bar and round: the one accent-filled thing down here. */
+.action {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: var(--tab-bar-height);
+	height: var(--tab-bar-height);
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
 	background: var(--accent);
 	color: var(--on-accent);
+	box-shadow: var(--shadow-float);
+	cursor: pointer;
+	pointer-events: auto;
 }
 
-/* The page you're on: full-strength colour, and bold. */
-.tab[aria-current="page"] {
-	color: var(--text);
-	font-weight: 600;
+.action:active {
+	scale: 0.92;
 }

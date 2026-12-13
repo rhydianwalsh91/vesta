@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PantryItemInput } from "@vesta/shared";
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 import styles from "./AddForm.module.css";
 import { client } from "./api";
 import { LocationSelect } from "./LocationSelect";
 import { TagUrl } from "./pages/TagUrl";
-import { Alert, Button, Field, Form, Input } from "./ui";
+import { Alert, Button, Field, Form, Input, ScanIcon } from "./ui";
 
 export type AddTarget = "shopping" | "pantry" | "tag";
 
@@ -20,9 +21,11 @@ const TARGETS: [AddTarget, string][] = [
 export function AddForm({
 	target,
 	onTarget,
+	onClose,
 }: {
 	target: AddTarget;
 	onTarget: (target: AddTarget) => void;
+	onClose: () => void;
 }) {
 	return (
 		<>
@@ -30,7 +33,7 @@ export function AddForm({
 				{TARGETS.map(([value, label]) => (
 					<Button
 						key={value}
-						variant={target === value ? "primary" : "default"}
+						variant={target === value ? "primary" : "secondary"}
 						aria-pressed={target === value}
 						onClick={() => onTarget(value)}
 					>
@@ -41,6 +44,11 @@ export function AddForm({
 			{target === "shopping" && <ShoppingForm />}
 			{target === "pantry" && <PantryForm />}
 			{target === "tag" && <NewTag />}
+			{/* Scanning lives here now, not in the tab bar. */}
+			<Link className={styles.scan} to="/scan" onClick={onClose}>
+				<ScanIcon aria-hidden />
+				Scan a barcode
+			</Link>
 		</>
 	);
 }
@@ -169,7 +177,7 @@ function NewTag() {
 				</TagUrl>
 			)}
 			<Button
-				variant={url ? "default" : "primary"}
+				variant={url ? "secondary" : "primary"}
 				disabled={isPending}
 				onClick={() => mutate()}
 			>

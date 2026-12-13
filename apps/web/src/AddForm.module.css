@@ -9,3 +9,13 @@
 .toggle > button {
 	padding: 0 8px;
 }
+
+/* Scan a barcode: a quiet link with its icon, below the form. */
+.scan {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-1);
+	min-height: 44px;
+	font: var(--text-body);
+}
