@@ -6,14 +6,16 @@ import {
 	type PantryEntry,
 	type PantryStatus,
 } from "@vesta/shared";
-import { useRef } from "react";
-import { useSearchParams } from "react-router";
+import { useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { client } from "../api";
 import { LocationSelect } from "../LocationSelect";
 import {
 	AisleIcon,
 	Alert,
 	Button,
+	CardLink,
+	CardNav,
 	Field,
 	List,
 	ListRow,
@@ -38,6 +40,42 @@ const LEFT: Record<PantryStatus, string> = {
 	out: "Out",
 };
 
+// How a location's (or aisle's) items are ordered. addedAt is an ISO date, so
+// comparing it as text sorts by date.
+const SORTS = {
+	az: { label: "A to Z", compare: (a, b) => a.name.localeCompare(b.name) },
+	za: { label: "Z to A", compare: (a, b) => b.name.localeCompare(a.name) },
+	newest: {
+		label: "Newest first",
+		compare: (a, b) => b.addedAt.localeCompare(a.addedAt),
+	},
+	oldest: {
+		label: "Oldest first",
+		compare: (a, b) => a.addedAt.localeCompare(b.addedAt),
+	},
+} satisfies Record<
+	string,
+	{ label: string; compare: (a: PantryEntry, b: PantryEntry) => number }
+>;
+type Sort = keyof typeof SORTS;
+
+const GROUPINGS = { location: "Location", aisle: "Aisle", all: "Show all" };
+type Grouping = keyof typeof GROUPINGS;
+
+// A choice saved on this device, like the theme, or the default if it's
+// missing or no longer an option. hasOwn, not `in`: "toString" is in every object.
+function saved<T extends string>(
+	key: string,
+	options: Record<T, unknown>,
+	fallback: T,
+): T {
+	const value = localStorage.getItem(key);
+	return value && Object.hasOwn(options, value) ? (value as T) : fallback;
+}
+
+// The pantry starts as one card per location (or aisle). Tapping one opens
+// just its items (?in=, so Back returns to the cards). Or "Show all" lists
+// everything at once.
 export function PantryPage() {
 	const {
 		data: items,
@@ -50,11 +88,60 @@ export function PantryPage() {
 	const [params, setParams] = useSearchParams();
 	const openId = params.get("item");
 	const setOpenId = (id: string | null) =>
-		setParams(id ? { item: id } : {}, { replace: true });
+		setParams(
+			(prev) => {
+				const next = new URLSearchParams(prev); // keeps ?in=
+				if (id) next.set("item", id);
+				else next.delete("item");
+				return next;
+			},
+			{ replace: true },
+		);
 	const open = items?.find((item) => item.id === openId);
-	// Given a tag with "Add tag", but it isn't on a sticker yet.
-	const needTags = items?.filter((item) => item.earmarkedTagId) ?? [];
-	const rest = items?.filter((item) => !item.earmarkedTagId) ?? [];
+
+	const [grouping, setGrouping] = useState(() =>
+		saved<Grouping>("pantryGroup", GROUPINGS, "location"),
+	);
+	const [sort, setSort] = useState(() =>
+		saved<Sort>("pantrySort", SORTS, "az"),
+	);
+	const byAisle = grouping === "aisle";
+	const groupOf = (item: PantryEntry) =>
+		byAisle ? item.category : (item.locationId ?? "none");
+	const nameOf = (item: PantryEntry) =>
+		byAisle
+			? CATEGORY_LABELS[item.category]
+			: (item.locationName ?? "No location");
+	// Aisles in the order you walk the shop, like the list. Locations A to Z,
+	// with No location last.
+	const rank = (item: PantryEntry) =>
+		byAisle ? AISLES.indexOf(item.category) : Number(!item.locationId);
+	// Each group is its items; every group has at least one.
+	const groups = [...Map.groupBy(items ?? [], groupOf).values()].sort(
+		([a], [b]) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)),
+	);
+	// Gone (its last item moved, or the grouping changed)? Back to the cards.
+	const group =
+		grouping !== "all" &&
+		groups.find(([first]) => groupOf(first) === params.get("in"));
+	const sortField = (
+		<Field label="Sort">
+			<Select
+				value={sort}
+				onChange={(e) => {
+					const next = e.target.value as Sort; // only an option we drew
+					localStorage.setItem("pantrySort", next);
+					setSort(next);
+				}}
+			>
+				{Object.entries(SORTS).map(([value, { label }]) => (
+					<option key={value} value={value}>
+						{label}
+					</option>
+				))}
+			</Select>
+		</Field>
+	);
 
 	return (
 		<Page title="Pantry">
@@ -63,15 +150,66 @@ export function PantryPage() {
 			{items?.length === 0 && (
 				<p>Nothing tracked yet. Tap Add, or scan a new tag.</p>
 			)}
-			{needTags.length > 0 && (
-				<Section title="Needs a tag">
-					<PantryList items={needTags} onOpen={setOpenId} />
-				</Section>
-			)}
-			{rest.length > 0 && (
-				<Section title="Items">
-					<PantryList items={rest} onOpen={setOpenId} />
-				</Section>
+			{group ? (
+				<>
+					<Link className={styles.back} to="/pantry">
+						‹ {byAisle ? "All aisles" : "All locations"}
+					</Link>
+					{sortField}
+					<Section title={nameOf(group[0])}>
+						<PantryList
+							items={group.toSorted(SORTS[sort].compare)}
+							onOpen={setOpenId}
+						/>
+					</Section>
+				</>
+			) : (
+				items &&
+				items.length > 0 && (
+					<>
+						<div className={styles.controls}>
+							<Field label="Group by">
+								<Select
+									value={grouping}
+									onChange={(e) => {
+										const next = e.target.value as Grouping; // only an option we drew
+										localStorage.setItem("pantryGroup", next);
+										setGrouping(next);
+									}}
+								>
+									{Object.entries(GROUPINGS).map(([value, label]) => (
+										<option key={value} value={value}>
+											{label}
+										</option>
+									))}
+								</Select>
+							</Field>
+							{grouping === "all" && sortField}
+						</div>
+						{grouping === "all" ? (
+							<PantryList
+								items={items.toSorted(SORTS[sort].compare)}
+								onOpen={setOpenId}
+							/>
+						) : (
+							<CardNav>
+								{groups.map((inGroup) => {
+									const [first] = inGroup;
+									return (
+										<CardLink
+											key={groupOf(first)}
+											to={`?in=${groupOf(first)}`}
+											detail={`${inGroup.length} ${inGroup.length === 1 ? "item" : "items"}`}
+										>
+											{byAisle && <AisleIcon aisle={first.category} />}
+											{nameOf(first)}
+										</CardLink>
+									);
+								})}
+							</CardNav>
+						)}
+					</>
+				)
 			)}
 			<Sheet
 				open={open !== undefined}
@@ -160,7 +298,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	const itemParam = { param: { itemId: item.id } };
 	// Most items don't need their own sticker (their location's tag lists them),
 	// so a tag is only made when you ask. Asking again before it's on a sticker
-	// gives the same one. It's then waiting for a sticker: "Needs a tag".
+	// gives the same one.
 	const addTag = useMutation({
 		mutationFn: async () => {
 			const res = await client.api.pantry[":itemId"].tag.$post(itemParam);
