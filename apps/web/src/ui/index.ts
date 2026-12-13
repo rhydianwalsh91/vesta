@@ -15,6 +15,7 @@ export {
 	Archive as PantryIcon,
 	ChevronRight as ChevronIcon,
 	Ellipsis as MoreIcon,
+	Flashlight as TorchIcon,
 	House as HomeIcon,
 	ImagePlus as PhotoIcon,
 	Info as InfoIcon,

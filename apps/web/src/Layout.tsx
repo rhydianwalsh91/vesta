@@ -28,27 +28,30 @@ export function Layout() {
 	return (
 		<>
 			<Outlet context={openAdd} />
-			<TabBar
-				action={
-					<TabButton
-						icon={PlusIcon}
-						label="Add"
-						onClick={() =>
-							openAdd(pathname === "/pantry" ? "pantry" : "shopping")
-						}
-					/>
-				}
-			>
-				<TabLink to="/" end icon={HomeIcon}>
-					Home
-				</TabLink>
-				<TabLink to="/pantry" icon={PantryIcon}>
-					Pantry
-				</TabLink>
-				<TabLink to="/shopping" icon={ShoppingIcon}>
-					Shopping
-				</TabLink>
-			</TabBar>
+			{/* Scan is full screen, with its own close button. */}
+			{pathname !== "/scan" && (
+				<TabBar
+					action={
+						<TabButton
+							icon={PlusIcon}
+							label="Add"
+							onClick={() =>
+								openAdd(pathname === "/pantry" ? "pantry" : "shopping")
+							}
+						/>
+					}
+				>
+					<TabLink to="/" end icon={HomeIcon}>
+						Home
+					</TabLink>
+					<TabLink to="/pantry" icon={PantryIcon}>
+						Pantry
+					</TabLink>
+					<TabLink to="/shopping" icon={ShoppingIcon}>
+						Shopping
+					</TabLink>
+				</TabBar>
+			)}
 			<Sheet open={adding !== null} onClose={() => setAdding(null)} title="Add">
 				{adding && (
 					<AddForm
