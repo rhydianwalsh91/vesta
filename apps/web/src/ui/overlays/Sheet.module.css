@@ -98,4 +98,14 @@
 		calc(var(--space-3) + env(safe-area-inset-bottom));
 	overflow-y: auto;
 	overscroll-behavior: contain;
+	/* A Mac set to always show scroll bars would draw a light track down the
+	   sheet: keep just a thin thumb, like iOS. */
+	scrollbar-width: thin;
+	scrollbar-color: var(--tertiary) transparent;
+}
+
+/* At the medium detent, dragging the content moves the sheet (Sheet.tsx). */
+.content[data-full="false"] {
+	overflow-y: hidden;
+	touch-action: none;
 }
