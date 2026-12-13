@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Color } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
@@ -7,31 +8,46 @@ import {
 	Text,
 	View,
 } from "react-native";
+import { pantryQuery, shoppingQuery } from "../../../queries";
 import { accent } from "../../../theme";
 
-// The same four tiles as the web's Home. The counts are dashes until step 13
-// loads the real ones.
 export default function HomeScreen() {
+	const shopping = useQuery(shoppingQuery);
+	const pantry = useQuery(pantryQuery);
+
 	return (
 		<ScrollView
 			contentInsetAdjustmentBehavior="automatic"
 			contentContainerStyle={styles.page}
 		>
+			{(shopping.isError || pantry.isError) && (
+				<Text style={styles.error}>
+					Couldn't reach the API. Is `pnpm dev` running on your Mac?
+				</Text>
+			)}
 			<View style={styles.tiles}>
-				<Tile icon="cart.fill" tint={accent} label="To buy" />
+				<Tile
+					icon="cart.fill"
+					tint={accent}
+					count={shopping.data?.filter((entry) => !entry.checked).length}
+					label="To buy"
+				/>
 				<Tile
 					icon="battery.25percent"
 					tint={Color.ios.systemOrange}
+					count={pantry.data?.filter((item) => item.status === "low").length}
 					label="Running low"
 				/>
 				<Tile
 					icon="xmark.bin.fill"
 					tint={Color.ios.systemRed}
+					count={pantry.data?.filter((item) => item.status === "out").length}
 					label="Run out"
 				/>
 				<Tile
 					icon="archivebox.fill"
 					tint={Color.ios.systemGray}
+					count={pantry.data?.length}
 					label="In the pantry"
 				/>
 			</View>
@@ -67,6 +83,7 @@ function Tile({
 
 const styles = StyleSheet.create({
 	page: { padding: 16 },
+	error: { color: Color.ios.systemRed, marginBottom: 12 },
 	// A row that wraps: two tiles per line.
 	tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
 	tile: {
