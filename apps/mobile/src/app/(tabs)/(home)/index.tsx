@@ -1,12 +1,97 @@
 import { Color } from "expo-router";
-import { ScrollView, Text } from "react-native";
+import { type SFSymbol, SymbolView } from "expo-symbols";
+import {
+	type ColorValue,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { accent } from "../../../theme";
 
-// Placeholder until the real screen is built.
+// The same four tiles as the web's Home. The counts are dashes until step 13
+// loads the real ones.
 export default function HomeScreen() {
 	return (
-		// "automatic" keeps content clear of the header, and lets the large title shrink as you scroll.
-		<ScrollView contentInsetAdjustmentBehavior="automatic">
-			<Text style={{ color: Color.ios.label }}>Home goes here.</Text>
+		<ScrollView
+			contentInsetAdjustmentBehavior="automatic"
+			contentContainerStyle={styles.page}
+		>
+			<View style={styles.tiles}>
+				<Tile icon="cart.fill" tint={accent} label="To buy" />
+				<Tile
+					icon="battery.25percent"
+					tint={Color.ios.systemOrange}
+					label="Running low"
+				/>
+				<Tile
+					icon="xmark.bin.fill"
+					tint={Color.ios.systemRed}
+					label="Run out"
+				/>
+				<Tile
+					icon="archivebox.fill"
+					tint={Color.ios.systemGray}
+					label="In the pantry"
+				/>
+			</View>
 		</ScrollView>
 	);
 }
+
+// A count, like the Reminders app's lists: a tinted icon, the number, and
+// what it counts. A dash until there's a number.
+function Tile({
+	icon,
+	tint,
+	count,
+	label,
+}: {
+	icon: SFSymbol;
+	tint: ColorValue;
+	count?: number;
+	label: string;
+}) {
+	return (
+		<View style={styles.tile}>
+			<View style={styles.tileTop}>
+				<View style={[styles.badge, { backgroundColor: tint }]}>
+					<SymbolView name={icon} tintColor="white" size={18} />
+				</View>
+				<Text style={styles.count}>{count ?? "–"}</Text>
+			</View>
+			<Text style={styles.label}>{label}</Text>
+		</View>
+	);
+}
+
+const styles = StyleSheet.create({
+	page: { padding: 16 },
+	// A row that wraps: two tiles per line.
+	tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+	tile: {
+		// Just under half the width each, then grow to fill the rest.
+		flexBasis: "45%",
+		flexGrow: 1,
+		gap: 8,
+		padding: 12,
+		borderRadius: 16,
+		// iOS's smoother rounded corners, the shape app icons use.
+		borderCurve: "continuous",
+		backgroundColor: Color.ios.secondarySystemGroupedBackground,
+	},
+	tileTop: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+	},
+	badge: {
+		width: 32,
+		height: 32,
+		borderRadius: 16,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	count: { fontSize: 28, fontWeight: "bold", color: Color.ios.label },
+	label: { fontSize: 15, fontWeight: "600", color: Color.ios.secondaryLabel },
+});
