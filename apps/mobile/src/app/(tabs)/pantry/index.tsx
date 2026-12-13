@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
-import { Color } from "expo-router";
+import { Color, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import {
 	ActivityIndicator,
 	SectionList,
@@ -38,38 +39,54 @@ function byLocation(items: PantryEntry[]) {
 export default function PantryScreen() {
 	const { data: items, isPending, isError } = useQuery(pantryQuery);
 	const { iconOf } = useAisles();
+	const [query, setQuery] = useState("");
+	const words = query.trim().toLocaleLowerCase();
+	const shown = (items ?? []).filter((item) =>
+		item.name.toLocaleLowerCase().includes(words),
+	);
 
 	return (
-		<SectionList
-			contentInsetAdjustmentBehavior="automatic"
-			contentContainerStyle={styles.list}
-			sections={byLocation(items ?? [])}
-			keyExtractor={(item) => item.id}
-			stickySectionHeadersEnabled={false}
-			renderSectionHeader={({ section }) => (
-				<Text style={styles.header}>{section.title}</Text>
-			)}
-			renderItem={({ item, index, section }) => (
-				<Row
-					item={item}
-					icon={iconOf(item.category)}
-					first={index === 0}
-					last={index === section.data.length - 1}
-				/>
-			)}
-			ItemSeparatorComponent={Separator}
-			ListEmptyComponent={
-				isPending ? (
-					<ActivityIndicator style={styles.empty} />
-				) : (
-					<Text style={styles.empty}>
-						{isError
-							? "Couldn't load the pantry."
-							: "Nothing in the pantry yet."}
-					</Text>
-				)
-			}
-		/>
+		<>
+			<Stack.SearchBar
+				placeholder="Search"
+				// Filter the list as you type, rather than dimming it.
+				obscureBackground={false}
+				onChangeText={(e) => setQuery(e.nativeEvent.text)}
+				onCancelButtonPress={() => setQuery("")}
+			/>
+			<SectionList
+				contentInsetAdjustmentBehavior="automatic"
+				contentContainerStyle={styles.list}
+				sections={byLocation(shown)}
+				keyExtractor={(item) => item.id}
+				stickySectionHeadersEnabled={false}
+				renderSectionHeader={({ section }) => (
+					<Text style={styles.header}>{section.title}</Text>
+				)}
+				renderItem={({ item, index, section }) => (
+					<Row
+						item={item}
+						icon={iconOf(item.category)}
+						first={index === 0}
+						last={index === section.data.length - 1}
+					/>
+				)}
+				ItemSeparatorComponent={Separator}
+				ListEmptyComponent={
+					isPending ? (
+						<ActivityIndicator style={styles.empty} />
+					) : (
+						<Text style={styles.empty}>
+							{isError
+								? "Couldn't load the pantry."
+								: items.length === 0
+									? "Nothing in the pantry yet."
+									: "Nothing matches."}
+						</Text>
+					)
+				}
+			/>
+		</>
 	);
 }
 
