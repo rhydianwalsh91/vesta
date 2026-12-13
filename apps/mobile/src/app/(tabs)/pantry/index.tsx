@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
 import { Color, router, Stack, useLocalSearchParams } from "expo-router";
+import { Storage } from "expo-sqlite/kv-store";
 import { SymbolView } from "expo-symbols";
 import { useRef, useState } from "react";
 import {
@@ -18,34 +19,85 @@ import { pantryQuery } from "../../../queries";
 import { accent, card, onAccent } from "../../../theme";
 import { useAisles } from "../../../useAisles";
 
-// One section per location, A to Z with No location last; items A to Z.
-function byLocation(items: PantryEntry[]) {
-	const sections = new Map<
-		string,
-		{ key: string; title: string; data: PantryEntry[] }
-	>();
-	const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name));
-	for (const item of sorted) {
-		const key = item.locationId ?? "none";
-		const title = item.locationName ?? "No location";
-		const section = sections.get(key) ?? { key, title, data: [] };
+const SORTS = {
+	az: { label: "A–Z", compare: (a, b) => a.name.localeCompare(b.name) },
+	za: { label: "Z–A", compare: (a, b) => b.name.localeCompare(a.name) },
+	newest: {
+		label: "Newest",
+		compare: (a, b) => b.addedAt.localeCompare(a.addedAt),
+	},
+	oldest: {
+		label: "Oldest",
+		compare: (a, b) => a.addedAt.localeCompare(b.addedAt),
+	},
+} satisfies Record<
+	string,
+	{ label: string; compare: (a: PantryEntry, b: PantryEntry) => number }
+>;
+type Sort = keyof typeof SORTS;
+
+const GROUPINGS = { location: "Location", aisle: "Aisle" };
+type Grouping = keyof typeof GROUPINGS;
+
+// A choice saved on this phone, or the default if it's missing or no longer
+// an option.
+function saved<T extends string>(
+	key: string,
+	options: Record<T, unknown>,
+	fallback: T,
+): T {
+	const value = Storage.getItemSync(key);
+	return value && Object.keys(options).includes(value)
+		? (value as T)
+		: fallback;
+}
+
+type Section = { key: string; title: string; rank: number };
+
+// Items into sections, keeping their order inside each. Sections go by rank,
+// then A to Z.
+function sectionsOf(
+	items: PantryEntry[],
+	sectionOf: (item: PantryEntry) => Section,
+) {
+	const sections = new Map<string, Section & { data: PantryEntry[] }>();
+	for (const item of items) {
+		const at = sectionOf(item);
+		const section = sections.get(at.key) ?? { ...at, data: [] };
 		section.data.push(item);
-		sections.set(key, section);
+		sections.set(at.key, section);
 	}
 	return [...sections.values()].sort(
-		(a, b) =>
-			Number(a.key === "none") - Number(b.key === "none") ||
-			a.title.localeCompare(b.title),
+		(a, b) => a.rank - b.rank || a.title.localeCompare(b.title),
 	);
 }
 
+// Locations A to Z, with No location last.
+const byLocation = (item: PantryEntry): Section => ({
+	key: item.locationId ?? "none",
+	title: item.locationName ?? "No location",
+	rank: Number(!item.locationId),
+});
+
 export default function PantryScreen() {
 	const { data: items, isPending, isError } = useQuery(pantryQuery);
-	const { iconOf } = useAisles();
+	const { aisles, iconOf, nameOf } = useAisles();
+	const [grouping, setGrouping] = useState(() =>
+		saved<Grouping>("pantryGroup", GROUPINGS, "location"),
+	);
+	const [sort, setSort] = useState(() =>
+		saved<Sort>("pantrySort", SORTS, "az"),
+	);
+	// Aisles in the order you walk the shop, like the list.
+	const byAisle = (item: PantryEntry): Section => ({
+		key: item.category,
+		title: nameOf(item.category),
+		rank: aisles.findIndex((aisle) => aisle.id === item.category),
+	});
 	const [query, setQuery] = useState("");
 	const search = useRef<SearchBarCommands>(null);
 	const words = query.trim().toLocaleLowerCase();
-	const places = byLocation(items ?? []);
+	const places = sectionsOf(items ?? [], byLocation);
 	const inParam = useLocalSearchParams<{ in?: string }>().in ?? "";
 	const filter =
 		inParam === "low" ||
@@ -79,6 +131,38 @@ export default function PantryScreen() {
 				onChangeText={(e) => setQuery(e.nativeEvent.text)}
 				onCancelButtonPress={() => setQuery("")}
 			/>
+			<Stack.Toolbar placement="right">
+				<Stack.Toolbar.Menu icon="line.3.horizontal.decrease">
+					<Stack.Toolbar.Menu inline title="Group by">
+						{(Object.keys(GROUPINGS) as Grouping[]).map((value) => (
+							<Stack.Toolbar.MenuAction
+								key={value}
+								isOn={grouping === value}
+								onPress={() => {
+									Storage.setItemSync("pantryGroup", value);
+									setGrouping(value);
+								}}
+							>
+								{GROUPINGS[value]}
+							</Stack.Toolbar.MenuAction>
+						))}
+					</Stack.Toolbar.Menu>
+					<Stack.Toolbar.Menu inline title="Sort">
+						{(Object.keys(SORTS) as Sort[]).map((value) => (
+							<Stack.Toolbar.MenuAction
+								key={value}
+								isOn={sort === value}
+								onPress={() => {
+									Storage.setItemSync("pantrySort", value);
+									setSort(value);
+								}}
+							>
+								{SORTS[value].label}
+							</Stack.Toolbar.MenuAction>
+						))}
+					</Stack.Toolbar.Menu>
+				</Stack.Toolbar.Menu>
+			</Stack.Toolbar>
 			<SectionList
 				contentInsetAdjustmentBehavior="automatic"
 				// Touching the list puts search away: just the keyboard once you've
@@ -87,7 +171,10 @@ export default function PantryScreen() {
 					query ? search.current?.blur() : search.current?.cancelSearch()
 				}
 				contentContainerStyle={styles.list}
-				sections={byLocation(shown)}
+				sections={sectionsOf(
+					shown.sort(SORTS[sort].compare),
+					grouping === "aisle" ? byAisle : byLocation,
+				)}
 				keyExtractor={(item) => item.id}
 				stickySectionHeadersEnabled={false}
 				ListHeaderComponent={
@@ -109,6 +196,7 @@ export default function PantryScreen() {
 					<Row
 						item={item}
 						icon={iconOf(item.category)}
+						where={grouping === "aisle" ? item.locationName : undefined}
 						first={index === 0}
 						last={index === section.data.length - 1}
 					/>
@@ -135,20 +223,29 @@ export default function PantryScreen() {
 function Row({
 	item,
 	icon,
+	where,
 	first,
 	last,
 }: {
 	item: PantryEntry;
 	icon: string;
+	where?: string;
 	first: boolean;
 	last: boolean;
 }) {
 	return (
 		<View style={[styles.row, first && styles.first, last && styles.last]}>
 			<AisleIcon icon={icon} />
-			<Text style={styles.name} numberOfLines={1}>
-				{item.name}
-			</Text>
+			<View style={styles.text}>
+				<Text style={styles.name} numberOfLines={1}>
+					{item.name}
+				</Text>
+				{where && (
+					<Text style={styles.where} numberOfLines={1}>
+						{where}
+					</Text>
+				)}
+			</View>
 			{item.status === "low" && <Text style={styles.low}>Low</Text>}
 			{item.status === "out" && <Text style={styles.out}>Out</Text>}
 			<SymbolView
@@ -238,7 +335,9 @@ const styles = StyleSheet.create({
 		borderBottomRightRadius: 16,
 		borderCurve: "continuous",
 	},
-	name: { flex: 1, fontSize: 17, color: Color.ios.label },
+	text: { flex: 1 },
+	name: { fontSize: 17, color: Color.ios.label },
+	where: { fontSize: 13, color: Color.ios.secondaryLabel },
 	low: { fontSize: 15, fontWeight: "600", color: Color.ios.systemOrange },
 	out: { fontSize: 15, fontWeight: "600", color: Color.ios.systemRed },
 	separator: { marginHorizontal: 16, paddingLeft: 60, backgroundColor: card },
