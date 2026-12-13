@@ -6,6 +6,7 @@ import type {
 	PantryStatus,
 	UpdatePantryItemInput,
 } from "@vesta/shared";
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -140,6 +141,23 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				}),
 		);
 	const regular = item.regular !== false;
+	// Most items don't need their own sticker (their location's tag lists them),
+	// so a tag is only made when you ask. Asking again before it's on a sticker
+	// gives the same one. ponytail: copied for NFC Tools until Phase 8 writes it.
+	const addTag = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].tag.$post({
+				param: { itemId: item.id },
+			});
+			if (!res.ok) throw new Error(`Adding a tag failed: ${res.status}`);
+			return (await res.json()).url;
+		},
+		onSuccess: async (url) => {
+			await Clipboard.setStringAsync(url);
+			Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+			return queryClient.invalidateQueries(pantryQuery);
+		},
+	});
 	const photo = client.api.pantry[":itemId"].photo;
 
 	// iOS's action sheet: camera or library. The new photo shows once it's saved.
@@ -219,7 +237,25 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					disabled={change.isPending}
 					onPress={pickPhoto}
 				/>
+				<Tile
+					icon="tag"
+					label="Tag"
+					disabled={addTag.isPending}
+					onPress={() => addTag.mutate()}
+				/>
 			</View>
+			{addTag.data && (
+				<View style={styles.tagCard}>
+					<Text selectable style={styles.tagUrl}>
+						{addTag.data}
+					</Text>
+					<Text style={styles.footnote}>
+						Copied. In NFC Tools: Write, Add a record, URL, paste it, then Write
+						and hold the sticker to your phone. Then scan the sticker to finish
+						setting it up.
+					</Text>
+				</View>
+			)}
 			{shop.data && (
 				<Text style={styles.footnote}>
 					{shop.data.result === "added"
@@ -306,7 +342,11 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</View>
 			</View>
 
-			{(change.isError || shop.isError || undo.isError || del.isError) && (
+			{(change.isError ||
+				shop.isError ||
+				undo.isError ||
+				del.isError ||
+				addTag.isError) && (
 				<Text style={styles.error}>Couldn't do that. Try again.</Text>
 			)}
 			{item.photoAt && (
@@ -425,6 +465,14 @@ const styles = StyleSheet.create({
 	tileText: { fontSize: 15, fontWeight: "600", color: accent },
 	tileTextPrimary: { color: onAccent },
 	pressed: { opacity: 0.6 },
+	tagCard: {
+		gap: 8,
+		padding: 16,
+		borderRadius: 16,
+		borderCurve: "continuous",
+		backgroundColor: card,
+	},
+	tagUrl: { fontSize: 15, fontWeight: "600", color: Color.ios.label },
 	photo: {
 		width: "100%",
 		aspectRatio: 4 / 3,
