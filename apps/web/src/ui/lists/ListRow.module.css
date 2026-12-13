@@ -102,7 +102,9 @@
 	scroll-snap-align: start;
 }
 
+/* flex: none, or the row squeezes the actions until their words wrap. */
 .actions {
+	flex: none;
 	display: flex;
 	scroll-snap-align: end;
 }
@@ -119,6 +121,7 @@
 	border-radius: 0;
 	font: var(--text-subhead);
 	font-weight: 600;
+	white-space: nowrap;
 }
 
 .actions > button:active {

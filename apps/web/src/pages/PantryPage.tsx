@@ -6,25 +6,35 @@ import {
 	type PantryEntry,
 	type PantryStatus,
 } from "@vesta/shared";
-import { useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { client } from "../api";
 import { LocationSelect } from "../LocationSelect";
 import {
+	AddToListIcon,
 	AisleIcon,
 	Alert,
 	Button,
-	CardLink,
-	CardNav,
-	Field,
+	ChevronIcon,
+	Chip,
+	ChipRow,
 	List,
 	ListRow,
+	OptionsIcon,
 	Page,
+	PhotoIcon,
+	PickerRow,
+	SearchInput,
 	Section,
-	Select,
+	SegmentedControl,
 	Sheet,
+	SkeletonList,
+	StatusPill,
+	TagIcon,
+	UndoIcon,
 } from "../ui";
 import styles from "./PantryPage.module.css";
+import { useUndoAdd } from "./ScanPage";
 import { TagUrl } from "./TagUrl";
 
 export async function fetchPantry() {
@@ -40,17 +50,17 @@ const LEFT: Record<PantryStatus, string> = {
 	out: "Out",
 };
 
-// How a location's (or aisle's) items are ordered. addedAt is an ISO date, so
-// comparing it as text sorts by date.
+// How a section's items are ordered. addedAt is an ISO date, so comparing it
+// as text sorts by date.
 const SORTS = {
-	az: { label: "A to Z", compare: (a, b) => a.name.localeCompare(b.name) },
-	za: { label: "Z to A", compare: (a, b) => b.name.localeCompare(a.name) },
+	az: { label: "A–Z", compare: (a, b) => a.name.localeCompare(b.name) },
+	za: { label: "Z–A", compare: (a, b) => b.name.localeCompare(a.name) },
 	newest: {
-		label: "Newest first",
+		label: "Newest",
 		compare: (a, b) => b.addedAt.localeCompare(a.addedAt),
 	},
 	oldest: {
-		label: "Oldest first",
+		label: "Oldest",
 		compare: (a, b) => a.addedAt.localeCompare(b.addedAt),
 	},
 } satisfies Record<
@@ -59,7 +69,7 @@ const SORTS = {
 >;
 type Sort = keyof typeof SORTS;
 
-const GROUPINGS = { location: "Location", aisle: "Aisle", all: "Show all" };
+const GROUPINGS = { location: "Location", aisle: "Aisle" };
 type Grouping = keyof typeof GROUPINGS;
 
 // A choice saved on this device, like the theme, or the default if it's
@@ -73,38 +83,69 @@ function saved<T extends string>(
 	return value && Object.hasOwn(options, value) ? (value as T) : fallback;
 }
 
-// The pantry starts as one card per location (or aisle). Tapping one opens
-// just its items (?in=, so Back returns to the cards). Or "Show all" lists
-// everything at once.
+// Every item, in sections by location (or aisle). A search box and chips
+// narrow it down: Low, Out, or one location. The chip is in the URL (?in=),
+// as is the open item (?item=), so a scanned barcode can open its item here.
 export function PantryPage() {
 	const {
 		data: items,
 		isPending,
 		isError,
 	} = useQuery({ queryKey: ["pantry"], queryFn: fetchPantry });
-	// The item whose sheet is open. Found by id on every render, so the sheet
-	// shows each change once the pantry reloads, and shuts if it's deleted.
-	// It's in the URL (?item=), so a scanned barcode can open its item here.
 	const [params, setParams] = useSearchParams();
-	const openId = params.get("item");
-	const setOpenId = (id: string | null) =>
+	// Change one search param, keeping the other.
+	const setParam = (key: string, value: string | null) =>
 		setParams(
 			(prev) => {
-				const next = new URLSearchParams(prev); // keeps ?in=
-				if (id) next.set("item", id);
-				else next.delete("item");
+				const next = new URLSearchParams(prev);
+				if (value) next.set(key, value);
+				else next.delete(key);
 				return next;
 			},
 			{ replace: true },
 		);
-	const open = items?.find((item) => item.id === openId);
+	// The item whose sheet is open. Found by id on every render, so the sheet
+	// shows each change once the pantry reloads, and shuts if it's deleted.
+	const open = items?.find((item) => item.id === params.get("item"));
 
+	const [query, setQuery] = useState("");
+	const [optionsOpen, setOptionsOpen] = useState(false);
 	const [grouping, setGrouping] = useState(() =>
 		saved<Grouping>("pantryGroup", GROUPINGS, "location"),
 	);
 	const [sort, setSort] = useState(() =>
 		saved<Sort>("pantrySort", SORTS, "az"),
 	);
+
+	// The places things are kept, for the chips: A to Z, No location last.
+	const places = [
+		...new Map(
+			(items ?? []).map((item) => [
+				item.locationId ?? "none",
+				item.locationName ?? "No location",
+			]),
+		),
+	].sort(
+		([a, aName], [b, bName]) =>
+			Number(a === "none") - Number(b === "none") || aName.localeCompare(bName),
+	);
+	// The chip that's on. An old or unknown ?in= is just All.
+	const inParam = params.get("in") ?? "";
+	const filter =
+		inParam === "low" ||
+		inParam === "out" ||
+		places.some(([id]) => id === inParam)
+			? inParam
+			: "all";
+	const words = query.trim().toLocaleLowerCase();
+	const shown = (items ?? []).filter(
+		(item) =>
+			item.name.toLocaleLowerCase().includes(words) &&
+			(filter === "all" ||
+				item.status === filter ||
+				(item.locationId ?? "none") === filter),
+	);
+
 	const byAisle = grouping === "aisle";
 	const groupOf = (item: PantryEntry) =>
 		byAisle ? item.category : (item.locationId ?? "none");
@@ -116,104 +157,128 @@ export function PantryPage() {
 	// with No location last.
 	const rank = (item: PantryEntry) =>
 		byAisle ? AISLES.indexOf(item.category) : Number(!item.locationId);
-	// Each group is its items; every group has at least one.
-	const groups = [...Map.groupBy(items ?? [], groupOf).values()].sort(
-		([a], [b]) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)),
-	);
-	// Gone (its last item moved, or the grouping changed)? Back to the cards.
-	const group =
-		grouping !== "all" &&
-		groups.find(([first]) => groupOf(first) === params.get("in"));
-	const sortField = (
-		<Field label="Sort">
-			<Select
-				value={sort}
-				onChange={(e) => {
-					const next = e.target.value as Sort; // only an option we drew
-					localStorage.setItem("pantrySort", next);
-					setSort(next);
-				}}
-			>
-				{Object.entries(SORTS).map(([value, { label }]) => (
-					<option key={value} value={value}>
-						{label}
-					</option>
-				))}
-			</Select>
-		</Field>
-	);
+	// Each group is its items, already sorted; every group has at least one.
+	const groups = [
+		...Map.groupBy(shown.toSorted(SORTS[sort].compare), groupOf).values(),
+	].sort(([a], [b]) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)));
 
 	return (
-		<Page title="Pantry">
-			{isPending && <p>Loading…</p>}
+		<Page
+			title="Pantry"
+			action={
+				<Button
+					variant="plain"
+					icon
+					aria-label="Group and sort"
+					onClick={() => setOptionsOpen(true)}
+				>
+					<OptionsIcon />
+				</Button>
+			}
+		>
+			<div className={styles.find}>
+				<SearchInput
+					aria-label="Search the pantry"
+					placeholder="Search"
+					value={query}
+					onChange={(e) => setQuery(e.target.value)}
+				/>
+				<ChipRow label="Show">
+					<Chip
+						selected={filter === "all"}
+						onClick={() => setParam("in", null)}
+					>
+						All
+					</Chip>
+					{(["low", "out"] as const).map((status) => (
+						<Chip
+							key={status}
+							selected={filter === status}
+							onClick={() => setParam("in", status)}
+						>
+							{LEFT[status]}
+						</Chip>
+					))}
+					{places.map(([id, name]) => (
+						<Chip
+							key={id}
+							selected={filter === id}
+							onClick={() => setParam("in", id)}
+						>
+							{name}
+						</Chip>
+					))}
+				</ChipRow>
+			</div>
+
+			{isPending && <SkeletonList rows={5} />}
 			{isError && <Alert>Couldn't load the pantry.</Alert>}
 			{items?.length === 0 && (
-				<p>Nothing tracked yet. Tap Add, or scan a new tag.</p>
+				<p className={styles.empty}>
+					Nothing in the pantry yet. Tap + to add something.
+				</p>
 			)}
-			{group ? (
-				<>
-					<Link className={styles.back} to="/pantry">
-						‹ {byAisle ? "All aisles" : "All locations"}
-					</Link>
-					{sortField}
-					<Section title={nameOf(group[0])}>
-						<PantryList
-							items={group.toSorted(SORTS[sort].compare)}
-							onOpen={setOpenId}
-						/>
-					</Section>
-				</>
-			) : (
-				items &&
-				items.length > 0 && (
-					<>
-						<div className={styles.controls}>
-							<Field label="Group by">
-								<Select
-									value={grouping}
-									onChange={(e) => {
-										const next = e.target.value as Grouping; // only an option we drew
-										localStorage.setItem("pantryGroup", next);
-										setGrouping(next);
-									}}
-								>
-									{Object.entries(GROUPINGS).map(([value, label]) => (
-										<option key={value} value={value}>
-											{label}
-										</option>
+			{items && items.length > 0 && shown.length === 0 && (
+				<p className={styles.empty}>Nothing matches.</p>
+			)}
+			<div className={styles.groups}>
+				{groups.map((group) => {
+					const [first] = group;
+					return (
+						first && (
+							<Section key={groupOf(first)} title={nameOf(first)}>
+								<List>
+									{group.map((item) => (
+										<PantryRow
+											key={item.id}
+											item={item}
+											showLocation={byAisle}
+											onOpen={(id) => setParam("item", id)}
+										/>
 									))}
-								</Select>
-							</Field>
-							{grouping === "all" && sortField}
-						</div>
-						{grouping === "all" ? (
-							<PantryList
-								items={items.toSorted(SORTS[sort].compare)}
-								onOpen={setOpenId}
-							/>
-						) : (
-							<CardNav>
-								{groups.map((inGroup) => {
-									const [first] = inGroup;
-									return (
-										<CardLink
-											key={groupOf(first)}
-											to={`?in=${groupOf(first)}`}
-											detail={`${inGroup.length} ${inGroup.length === 1 ? "item" : "items"}`}
-										>
-											{byAisle && <AisleIcon aisle={first.category} />}
-											{nameOf(first)}
-										</CardLink>
-									);
-								})}
-							</CardNav>
-						)}
-					</>
-				)
-			)}
+								</List>
+							</Section>
+						)
+					);
+				})}
+			</div>
+
+			<Sheet
+				open={optionsOpen}
+				onClose={() => setOptionsOpen(false)}
+				title="Group and sort"
+			>
+				<Section title="Group by">
+					<SegmentedControl
+						label="Group by"
+						value={grouping}
+						options={Object.entries(GROUPINGS) as [Grouping, string][]}
+						onChange={(next) => {
+							localStorage.setItem("pantryGroup", next);
+							setGrouping(next);
+						}}
+					/>
+				</Section>
+				<Section title="Sort">
+					<SegmentedControl
+						label="Sort"
+						value={sort}
+						options={
+							Object.entries(SORTS).map(([value, { label }]) => [
+								value,
+								label,
+							]) as [Sort, string][]
+						}
+						onChange={(next) => {
+							localStorage.setItem("pantrySort", next);
+							setSort(next);
+						}}
+					/>
+				</Section>
+			</Sheet>
 			<Sheet
 				open={open !== undefined}
-				onClose={() => setOpenId(null)}
+				onClose={() => setParam("item", null)}
 				title={open?.name ?? ""}
 			>
 				{open && <ItemDetails key={open.id} item={open} />}
@@ -222,42 +287,119 @@ export function PantryPage() {
 	);
 }
 
-// Each row is one big button: tap anywhere on it to open the item.
-function PantryList({
-	items,
+// What a row's swipe actions and the item's sheet can both do. Adding to the
+// list is where a scanned barcode lands. No Undo: it's a tap you meant.
+function useItemActions(item: PantryEntry) {
+	const queryClient = useQueryClient();
+	const itemParam = { param: { itemId: item.id } };
+	const shop = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].shop.$post(itemParam);
+			if (!res.ok) throw new Error(`Adding to the list failed: ${res.status}`);
+			return res.json();
+		},
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+	});
+	const del = useMutation({
+		mutationFn: async () => {
+			const res = await client.api.pantry[":itemId"].$delete(itemParam);
+			if (!res.ok)
+				throw new Error(`Deleting ${item.name} failed: ${res.status}`);
+		},
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
+				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+			]),
+	});
+	// Adding again bumps the quantity, so straight after adding, the button
+	// becomes Undo instead. Once undone, it goes back to adding.
+	const undo = useUndoAdd();
+	const undoShop = () =>
+		shop.data && undo.mutate(shop.data, { onSuccess: () => shop.reset() });
+	// Deleting frees the item's tags, so the confirm says what happens to them.
+	const remove = () => {
+		if (
+			window.confirm(
+				`Delete ${item.name}? Its tags will ask what they are next time you scan them.`,
+			)
+		)
+			del.mutate();
+	};
+	return { shop, undo, undoShop, del, remove };
+}
+
+// One item: tap to open it, swipe right to add it to the list, swipe left to
+// delete it. "Added" shows under the row for a moment.
+function PantryRow({
+	item,
+	showLocation,
 	onOpen,
 }: {
-	items: PantryEntry[];
+	item: PantryEntry;
+	showLocation: boolean;
 	onOpen: (id: string) => void;
 }) {
+	const { shop, undo, undoShop, del, remove } = useItemActions(item);
+	useEffect(() => {
+		if (!shop.isSuccess) return;
+		const timer = setTimeout(shop.reset, 4000);
+		return () => clearTimeout(timer);
+	}, [shop.isSuccess, shop.reset]);
+
 	return (
-		<List>
-			{items.map((item) => (
-				<ListRow key={item.id}>
-					<button
-						type="button"
-						className={styles.open}
-						onClick={() => onOpen(item.id)}
-					>
-						<AisleIcon aisle={item.category} />
-						<span className={styles.name}>{item.name}</span>
-						{/* Just a dot: its label says Low or Out to screen readers, and on hover. */}
-						{item.status !== "in" && (
-							<span
-								className={styles.left}
-								data-status={item.status}
-								role="img"
-								aria-label={LEFT[item.status]}
-								title={LEFT[item.status]}
-							/>
-						)}
-						{item.locationName && (
-							<span className={styles.location}>{item.locationName}</span>
-						)}
-					</button>
-				</ListRow>
-			))}
-		</List>
+		<ListRow
+			leadingActions={
+				<Button
+					variant="primary"
+					disabled={shop.isPending}
+					onClick={() => shop.mutate()}
+				>
+					Add to list
+				</Button>
+			}
+			actions={
+				<Button variant="destructive" disabled={del.isPending} onClick={remove}>
+					Delete
+				</Button>
+			}
+			details={
+				shop.data ? (
+					<p role="status" className={styles.added}>
+						{shop.data.result === "added"
+							? "Added to the shopping list"
+							: `${shop.data.entry.qty} on the shopping list`}
+						<Button
+							variant="plain"
+							disabled={undo.isPending}
+							onClick={undoShop}
+						>
+							Undo
+						</Button>
+					</p>
+				) : (
+					(shop.isError || del.isError || undo.isError) && (
+						<Alert>Couldn't do that. Try again.</Alert>
+					)
+				)
+			}
+		>
+			<button
+				type="button"
+				className={styles.open}
+				onClick={() => onOpen(item.id)}
+			>
+				<AisleIcon aisle={item.category} />
+				<span className={styles.name}>
+					{item.name}
+					{showLocation && item.locationName && (
+						<span className={styles.where}>{item.locationName}</span>
+					)}
+				</span>
+				{item.status !== "in" && <StatusPill status={item.status} />}
+				<ChevronIcon className={styles.chevron} size={18} aria-hidden />
+			</button>
+		</ListRow>
 	);
 }
 
@@ -275,12 +417,15 @@ async function shrink(file: File): Promise<Blob> {
 	return canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 });
 }
 
-// Everything about one item, in the sheet that opens when you tap its row.
+// Everything about one item, in the sheet that opens when you tap its row:
+// quick actions first (add to the list, photo, tag), then how much is left,
+// where it's kept and its aisle, then Delete at the bottom.
 function ItemDetails({ item }: { item: PantryEntry }) {
 	const queryClient = useQueryClient();
 	const photoInput = useRef<HTMLInputElement>(null);
-	// One mutation for every change (photo, amount, aisle, delete), like a
-	// shopping list row: each call hands it the request to send.
+	// One mutation for every change (photo, amount, place, aisle), like a
+	// shopping list row: each call hands it the request to send. Settled, not
+	// success: a failed change reloads too, undoing what the sheet showed.
 	const change = useMutation({
 		mutationFn: async (
 			send: () => Promise<{ ok: boolean; status: number }>,
@@ -289,13 +434,17 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 			if (!res.ok) throw new Error(`Saving ${item.name} failed: ${res.status}`);
 		},
 		// The list too: low or out adds the item, and an aisle moves its entry.
-		onSuccess: () =>
+		onSettled: () =>
 			Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 				queryClient.invalidateQueries({ queryKey: ["shopping"] }),
 			]),
 	});
 	const itemParam = { param: { itemId: item.id } };
+	const patch = (json: { status?: PantryStatus; locationId?: string }) =>
+		change.mutate(() =>
+			client.api.pantry[":itemId"].$patch({ ...itemParam, json }),
+		);
 	// Most items don't need their own sticker (their location's tag lists them),
 	// so a tag is only made when you ask. Asking again before it's on a sticker
 	// gives the same one.
@@ -307,47 +456,56 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 		},
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pantry"] }),
 	});
-	// Where a scanned barcode lands, so it's first. No Undo: it's a tap you
-	// meant, not a phone brushing a sticker.
-	const shop = useMutation({
-		mutationFn: async () => {
-			const res = await client.api.pantry[":itemId"].shop.$post(itemParam);
-			if (!res.ok) throw new Error(`Adding to the list failed: ${res.status}`);
-			return res.json();
-		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
-	});
+	const { shop, undo, undoShop, del, remove } = useItemActions(item);
 
 	return (
 		<div className={styles.details}>
-			<Button
-				variant="primary"
-				disabled={shop.isPending}
-				onClick={() => shop.mutate()}
-			>
-				Add to shopping list
-			</Button>
-			{shop.data && (
-				<p role="status">
-					{shop.data.result === "added"
-						? "Added to the shopping list."
-						: `${shop.data.entry.qty} on the shopping list.`}
-				</p>
-			)}
-			{shop.isError && <Alert>Couldn't add it to the list. Try again.</Alert>}
-			{item.photoAt && (
-				<img
-					className={styles.photo}
-					src={`/api/pantry/${item.id}/photo?v=${item.photoAt}`}
-					alt={item.name}
-				/>
-			)}
-			<Button
-				disabled={change.isPending}
-				onClick={() => photoInput.current?.click()}
-			>
-				{item.photoAt ? "Change photo" : "Add a photo"}
-			</Button>
+			{/* Adding to the list comes first: it's where a scanned barcode lands. */}
+			<div className={styles.tiles}>
+				{shop.data ? (
+					<button
+						type="button"
+						className={styles.tile}
+						aria-label="Undo adding to the list"
+						disabled={undo.isPending}
+						onClick={undoShop}
+					>
+						<UndoIcon aria-hidden />
+						Undo
+					</button>
+				) : (
+					<button
+						type="button"
+						className={styles.tile}
+						data-primary
+						disabled={shop.isPending}
+						onClick={() => shop.mutate()}
+					>
+						<AddToListIcon aria-hidden />
+						Add to list
+					</button>
+				)}
+				<button
+					type="button"
+					className={styles.tile}
+					aria-label={item.photoAt ? "Change photo" : "Add a photo"}
+					disabled={change.isPending}
+					onClick={() => photoInput.current?.click()}
+				>
+					<PhotoIcon aria-hidden />
+					Photo
+				</button>
+				<button
+					type="button"
+					className={styles.tile}
+					aria-label="Add a tag"
+					disabled={addTag.isPending}
+					onClick={() => addTag.mutate()}
+				>
+					<TagIcon aria-hidden />
+					Tag
+				</button>
+			</div>
 			{/* On a phone, this offers the camera or the photo library. */}
 			<input
 				ref={photoInput}
@@ -366,111 +524,95 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						);
 				}}
 			/>
-
-			<dl className={styles.facts}>
-				<dt>Added</dt>
-				<dd>
-					{new Date(item.addedAt).toLocaleDateString(undefined, {
-						dateStyle: "long",
-					})}
-				</dd>
-			</dl>
-
-			{/* Locations are set up in Settings. "No location" sends "", which clears it. */}
-			<Field label="Where it's kept">
-				<LocationSelect
-					value={item.locationId ?? ""}
-					disabled={change.isPending}
-					onChange={(e) => {
-						const locationId = e.target.value; // read now, as below
-						change.mutate(() =>
-							client.api.pantry[":itemId"].$patch({
-								...itemParam,
-								json: { locationId },
-							}),
-						);
-					}}
-				/>
-			</Field>
-
-			<Field label="How much is left">
-				<Select
-					value={item.status}
-					disabled={change.isPending}
-					onChange={(e) => {
-						// Read now, not inside the request: by the time it's sent,
-						// React has put the old value back until the pantry reloads.
-						// Only an option we drew can be picked; the API checks it too.
-						const status = e.target.value as PantryStatus;
-						change.mutate(() =>
-							client.api.pantry[":itemId"].$patch({
-								...itemParam,
-								json: { status },
-							}),
-						);
-					}}
-				>
-					{Object.entries(LEFT).map(([status, label]) => (
-						<option key={status} value={status}>
-							{label}
-						</option>
-					))}
-				</Select>
-			</Field>
-			{/* The ingredient's aisle: it moves on the shopping list too. */}
-			<Field label="Aisle">
-				<Select
-					value={item.category}
-					disabled={change.isPending}
-					onChange={(e) => {
-						const category = e.target.value as Category; // read now, as above
-						change.mutate(() =>
-							client.api.ingredients[":ingredientId"].$patch({
-								param: { ingredientId: item.ingredientId },
-								json: { category },
-							}),
-						);
-					}}
-				>
-					{AISLES.map((aisle) => (
-						<option key={aisle} value={aisle}>
-							{CATEGORY_LABELS[aisle]}
-						</option>
-					))}
-				</Select>
-			</Field>
-
+			{shop.data && (
+				<p role="status" className={styles.added}>
+					{shop.data.result === "added"
+						? "Added to the shopping list"
+						: `${shop.data.entry.qty} on the shopping list`}
+				</p>
+			)}
+			{shop.isError && <Alert>Couldn't add it to the list. Try again.</Alert>}
+			{undo.isError && <Alert>Couldn't undo that. Try again.</Alert>}
 			{addTag.data && (
 				<TagUrl url={addTag.data}>
 					Then scan the sticker to finish setting it up.
 				</TagUrl>
 			)}
-			{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
 			{addTag.isError && <Alert>Couldn't add a tag. Try again.</Alert>}
-			<div className={styles.actions}>
-				{!addTag.data && (
-					<Button disabled={addTag.isPending} onClick={() => addTag.mutate()}>
-						Add tag
-					</Button>
-				)}
-				{/* Deleting frees the item's tags, so the confirm says what happens to them. */}
-				<Button
-					variant="destructive"
-					disabled={change.isPending}
-					onClick={() => {
-						if (
-							window.confirm(
-								`Delete ${item.name}? Its tags will ask what they are next time you scan them.`,
-							)
-						)
-							change.mutate(() =>
-								client.api.pantry[":itemId"].$delete(itemParam),
-							);
+
+			<Section title="How much is left">
+				<SegmentedControl
+					label="How much is left"
+					value={item.status}
+					options={Object.entries(LEFT) as [PantryStatus, string][]}
+					onChange={(status) => {
+						// Move the thumb now; the pantry reloads once it's saved.
+						queryClient.setQueryData<PantryEntry[]>(["pantry"], (items) =>
+							items?.map((i) => (i.id === item.id ? { ...i, status } : i)),
+						);
+						patch({ status });
 					}}
-				>
-					Delete
-				</Button>
-			</div>
+				/>
+			</Section>
+
+			<Section>
+				<List>
+					{/* Locations are set up in Settings. "No location" sends "", which clears it. */}
+					<LocationSelect
+						value={item.locationId ?? ""}
+						disabled={change.isPending}
+						// Read now, not inside the request: by the time it's sent,
+						// React has put the old value back until the pantry reloads.
+						onChange={(e) => patch({ locationId: e.target.value })}
+					/>
+					{/* The ingredient's aisle: it moves on the shopping list too. */}
+					<PickerRow
+						label="Aisle"
+						display={CATEGORY_LABELS[item.category]}
+						value={item.category}
+						disabled={change.isPending}
+						onChange={(e) => {
+							// Only an option we drew can be picked; the API checks it too.
+							const category = e.target.value as Category;
+							change.mutate(() =>
+								client.api.ingredients[":ingredientId"].$patch({
+									param: { ingredientId: item.ingredientId },
+									json: { category },
+								}),
+							);
+						}}
+					>
+						{AISLES.map((aisle) => (
+							<option key={aisle} value={aisle}>
+								{CATEGORY_LABELS[aisle]}
+							</option>
+						))}
+					</PickerRow>
+				</List>
+				<p className={styles.footnote}>
+					Added{" "}
+					{new Date(item.addedAt).toLocaleDateString(undefined, {
+						dateStyle: "long",
+					})}
+				</p>
+			</Section>
+
+			{item.photoAt && (
+				<img
+					className={styles.photo}
+					src={`/api/pantry/${item.id}/photo?v=${item.photoAt}`}
+					alt={item.name}
+				/>
+			)}
+			{change.isError && <Alert>Couldn't save that. Try again.</Alert>}
+			{del.isError && <Alert>Couldn't delete it. Try again.</Alert>}
+			<Button
+				variant="destructive"
+				disabled={change.isPending || del.isPending}
+				onClick={remove}
+			>
+				Delete item
+			</Button>
 		</div>
 	);
 }

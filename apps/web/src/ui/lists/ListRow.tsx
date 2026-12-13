@@ -2,6 +2,7 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type ReactNode,
+	useLayoutEffect,
 	useRef,
 } from "react";
 import styles from "./ListRow.module.css";
@@ -36,6 +37,12 @@ export function ListRow({
 			behavior: "smooth",
 		});
 	const hold = useLongPress(onLongPress);
+	// Start on the row, scrolled just past the leading actions. Once, on
+	// mount: doing it on every render would snap a row back mid-slide.
+	useLayoutEffect(() => {
+		if (swipe.current && leading.current)
+			swipe.current.scrollLeft = leading.current.offsetWidth;
+	}, []);
 
 	const row = (
 		<div className={styles.row} data-hold={!!onLongPress} {...hold}>
@@ -49,12 +56,7 @@ export function ListRow({
 				<div ref={swipe} className={styles.swipe}>
 					{leadingActions && (
 						<div
-							// Start on the row: scrolled just past these.
-							ref={(el) => {
-								leading.current = el;
-								if (el?.parentElement)
-									el.parentElement.scrollLeft = el.offsetWidth;
-							}}
+							ref={leading}
 							className={`${styles.actions} ${styles.leading}`}
 							onClickCapture={shut}
 						>

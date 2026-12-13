@@ -16,12 +16,16 @@ export {
 	ChevronRight as ChevronIcon,
 	Ellipsis as MoreIcon,
 	House as HomeIcon,
+	ImagePlus as PhotoIcon,
 	Info as InfoIcon,
+	Nfc as TagIcon,
 	Plus as PlusIcon,
 	ScanBarcode as ScanIcon,
 	Settings as SettingsIcon,
 	ShoppingCart as ShoppingIcon,
+	ShoppingCartPlus as AddToListIcon,
 	SlidersHorizontal as OptionsIcon,
+	Undo2 as UndoIcon,
 	X as CloseIcon,
 } from "lucide-react";
 // Buttons

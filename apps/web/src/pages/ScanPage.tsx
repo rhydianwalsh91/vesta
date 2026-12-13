@@ -182,12 +182,12 @@ function RegisterForm({ tagId }: { tagId: string }) {
 					required
 				/>
 			</Field>
-			<Field label="Where it's kept">
+			<List>
 				<LocationSelect
 					value={locationId}
 					onChange={(e) => setLocationId(e.target.value)}
 				/>
-			</Field>
+			</List>
 			<Button type="submit" variant="primary" disabled={isPending}>
 				Save
 			</Button>
@@ -198,30 +198,36 @@ function RegisterForm({ tagId }: { tagId: string }) {
 
 type ScannedResult = Extract<ScanResult, { result: "added" | "incremented" }>;
 
-function UndoButton({ scanned }: { scanned: ScannedResult }) {
+// Takes an add back off the list: removes a new entry, or puts the quantity
+// back. Shared with the pantry's "Add to list".
+export function useUndoAdd() {
 	const queryClient = useQueryClient();
-	const { mutate, isPending, isSuccess, isError } = useMutation({
+	return useMutation({
 		// ponytail: undo sets qty absolutely, so a scan by someone else in between
 		// is lost, and the "scanned" event stays in the log. Add a server-side
 		// undo (with an "unscanned" event) when Phase 5 reads stats from events.
-		mutationFn: async () => {
-			const param = { entryId: scanned.entry.id };
+		mutationFn: async (added: ScannedResult) => {
+			const param = { entryId: added.entry.id };
 			const res =
-				scanned.result === "added"
+				added.result === "added"
 					? await client.api.shopping.entries[":entryId"].$delete({ param })
 					: await client.api.shopping.entries[":entryId"].$patch({
 							param,
-							json: { qty: scanned.entry.qty - 1 },
+							json: { qty: added.entry.qty - 1 },
 						});
 			if (!res.ok) throw new Error(`Undo failed: ${res.status}`);
 		},
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
 	});
+}
+
+function UndoButton({ scanned }: { scanned: ScannedResult }) {
+	const { mutate, isPending, isSuccess, isError } = useUndoAdd();
 
 	if (isSuccess) return <p>Undone.</p>;
 	return (
 		<>
-			<Button disabled={isPending} onClick={() => mutate()}>
+			<Button disabled={isPending} onClick={() => mutate(scanned)}>
 				Undo
 			</Button>
 			{isError && <Alert>Couldn't undo.</Alert>}
