@@ -42,12 +42,26 @@ export function ListRow({
 			behavior: "smooth",
 		});
 	const hold = useLongPress(onLongPress);
-	// Start on the row, scrolled just past the leading actions. Once, on
-	// mount: doing it on every render would snap a row back mid-slide.
+	// Start on the row, scrolled just past the leading actions. Only on mount,
+	// or when the leading actions come or go: doing it on every render would
+	// snap a row back mid-slide. If they change width (a new label), a row at
+	// rest stays at rest; one swiped open is left alone.
+	const hasLeading = !!leadingActions;
 	useLayoutEffect(() => {
-		if (swipe.current && leading.current)
-			swipe.current.scrollLeft = leading.current.offsetWidth;
-	}, []);
+		const row = swipe.current;
+		const lead = leading.current;
+		if (!row) return;
+		let width = (hasLeading && lead?.offsetWidth) || 0;
+		row.scrollLeft = width;
+		if (!hasLeading || !lead) return;
+		const keepAtRest = new ResizeObserver(() => {
+			const atRest = Math.abs(row.scrollLeft - width) < 1;
+			width = lead.offsetWidth;
+			if (atRest) row.scrollLeft = width;
+		});
+		keepAtRest.observe(lead);
+		return () => keepAtRest.disconnect();
+	}, [hasLeading]);
 
 	const row = (
 		<div className={styles.row} data-hold={!!onLongPress} {...hold}>
