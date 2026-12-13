@@ -59,9 +59,23 @@ const SORTS = {
 >;
 type Sort = keyof typeof SORTS;
 
+const GROUPINGS = { location: "Location", aisle: "Aisle", all: "Show all" };
+type Grouping = keyof typeof GROUPINGS;
+
+// A choice saved on this device, like the theme, or the default if it's
+// missing or no longer an option. hasOwn, not `in`: "toString" is in every object.
+function saved<T extends string>(
+	key: string,
+	options: Record<T, unknown>,
+	fallback: T,
+): T {
+	const value = localStorage.getItem(key);
+	return value && Object.hasOwn(options, value) ? (value as T) : fallback;
+}
+
 // The pantry starts as one card per location (or aisle). Tapping one opens
-// just its items (?in=, so Back returns to the cards). How it's grouped and
-// sorted are saved on this device, like the theme.
+// just its items (?in=, so Back returns to the cards). Or "Show all" lists
+// everything at once.
 export function PantryPage() {
 	const {
 		data: items,
@@ -84,17 +98,14 @@ export function PantryPage() {
 			{ replace: true },
 		);
 	const open = items?.find((item) => item.id === openId);
-	// Given a tag with "Add tag", but it isn't on a sticker yet.
-	const needTags = items?.filter((item) => item.earmarkedTagId) ?? [];
 
-	const [byAisle, setByAisle] = useState(
-		() => localStorage.getItem("pantryGroup") === "aisle",
+	const [grouping, setGrouping] = useState(() =>
+		saved<Grouping>("pantryGroup", GROUPINGS, "location"),
 	);
-	const [sort, setSort] = useState<Sort>(() => {
-		const saved = localStorage.getItem("pantrySort");
-		// hasOwn, not `in`: "toString" is in every object.
-		return saved && Object.hasOwn(SORTS, saved) ? (saved as Sort) : "az";
-	});
+	const [sort, setSort] = useState(() =>
+		saved<Sort>("pantrySort", SORTS, "az"),
+	);
+	const byAisle = grouping === "aisle";
 	const groupOf = (item: PantryEntry) =>
 		byAisle ? item.category : (item.locationId ?? "none");
 	const nameOf = (item: PantryEntry) =>
@@ -110,7 +121,27 @@ export function PantryPage() {
 		([a], [b]) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)),
 	);
 	// Gone (its last item moved, or the grouping changed)? Back to the cards.
-	const group = groups.find(([first]) => groupOf(first) === params.get("in"));
+	const group =
+		grouping !== "all" &&
+		groups.find(([first]) => groupOf(first) === params.get("in"));
+	const sortField = (
+		<Field label="Sort">
+			<Select
+				value={sort}
+				onChange={(e) => {
+					const next = e.target.value as Sort; // only an option we drew
+					localStorage.setItem("pantrySort", next);
+					setSort(next);
+				}}
+			>
+				{Object.entries(SORTS).map(([value, { label }]) => (
+					<option key={value} value={value}>
+						{label}
+					</option>
+				))}
+			</Select>
+		</Field>
+	);
 
 	return (
 		<Page title="Pantry">
@@ -124,22 +155,7 @@ export function PantryPage() {
 					<Link className={styles.back} to="/pantry">
 						‹ {byAisle ? "All aisles" : "All locations"}
 					</Link>
-					<Field label="Sort">
-						<Select
-							value={sort}
-							onChange={(e) => {
-								const next = e.target.value as Sort; // only an option we drew
-								localStorage.setItem("pantrySort", next);
-								setSort(next);
-							}}
-						>
-							{Object.entries(SORTS).map(([value, { label }]) => (
-								<option key={value} value={value}>
-									{label}
-								</option>
-							))}
-						</Select>
-					</Field>
+					{sortField}
 					<Section title={nameOf(group[0])}>
 						<PantryList
 							items={group.toSorted(SORTS[sort].compare)}
@@ -148,39 +164,49 @@ export function PantryPage() {
 					</Section>
 				</>
 			) : (
-				groups.length > 0 && (
+				items &&
+				items.length > 0 && (
 					<>
-						<Field label="Group by">
-							<Select
-								value={byAisle ? "aisle" : "location"}
-								onChange={(e) => {
-									localStorage.setItem("pantryGroup", e.target.value);
-									setByAisle(e.target.value === "aisle");
-								}}
-							>
-								<option value="location">Location</option>
-								<option value="aisle">Aisle</option>
-							</Select>
-						</Field>
-						<CardNav>
-							{groups.map((inGroup) => {
-								const [first] = inGroup;
-								return (
-									<CardLink
-										key={groupOf(first)}
-										to={`?in=${groupOf(first)}`}
-										detail={`${inGroup.length} ${inGroup.length === 1 ? "item" : "items"}`}
-									>
-										{byAisle && <AisleIcon aisle={first.category} />}
-										{nameOf(first)}
-									</CardLink>
-								);
-							})}
-						</CardNav>
-						{needTags.length > 0 && (
-							<Section title="Needs a tag">
-								<PantryList items={needTags} onOpen={setOpenId} />
-							</Section>
+						<div className={styles.controls}>
+							<Field label="Group by">
+								<Select
+									value={grouping}
+									onChange={(e) => {
+										const next = e.target.value as Grouping; // only an option we drew
+										localStorage.setItem("pantryGroup", next);
+										setGrouping(next);
+									}}
+								>
+									{Object.entries(GROUPINGS).map(([value, label]) => (
+										<option key={value} value={value}>
+											{label}
+										</option>
+									))}
+								</Select>
+							</Field>
+							{grouping === "all" && sortField}
+						</div>
+						{grouping === "all" ? (
+							<PantryList
+								items={items.toSorted(SORTS[sort].compare)}
+								onOpen={setOpenId}
+							/>
+						) : (
+							<CardNav>
+								{groups.map((inGroup) => {
+									const [first] = inGroup;
+									return (
+										<CardLink
+											key={groupOf(first)}
+											to={`?in=${groupOf(first)}`}
+											detail={`${inGroup.length} ${inGroup.length === 1 ? "item" : "items"}`}
+										>
+											{byAisle && <AisleIcon aisle={first.category} />}
+											{nameOf(first)}
+										</CardLink>
+									);
+								})}
+							</CardNav>
 						)}
 					</>
 				)
@@ -272,7 +298,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	const itemParam = { param: { itemId: item.id } };
 	// Most items don't need their own sticker (their location's tag lists them),
 	// so a tag is only made when you ask. Asking again before it's on a sticker
-	// gives the same one. It's then waiting for a sticker: "Needs a tag".
+	// gives the same one.
 	const addTag = useMutation({
 		mutationFn: async () => {
 			const res = await client.api.pantry[":itemId"].tag.$post(itemParam);

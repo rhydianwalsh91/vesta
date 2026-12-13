@@ -86,3 +86,11 @@
 	font-weight: 600;
 	text-decoration: none;
 }
+
+/* Group by and Sort side by side, sharing the width. */
+.controls {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 12px;
+}

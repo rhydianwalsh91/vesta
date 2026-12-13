@@ -15,7 +15,6 @@ export function HomePage() {
 		queryFn: fetchPantry,
 	});
 	const toBuy = entries?.filter((entry) => !entry.checked).length;
-	const toTag = items?.filter((item) => item.earmarkedTagId).length;
 
 	return (
 		<Page title="Vesta">
@@ -26,10 +25,7 @@ export function HomePage() {
 				<CardLink
 					to="/pantry"
 					detail={
-						items &&
-						(toTag
-							? `${toTag} to tag`
-							: `${items.length} ${items.length === 1 ? "item" : "items"}`)
+						items && `${items.length} ${items.length === 1 ? "item" : "items"}`
 					}
 				>
 					Pantry
