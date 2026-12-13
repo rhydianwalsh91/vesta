@@ -47,9 +47,21 @@
 	gap: var(--space-1);
 	margin: 0 calc(-1 * var(--gutter));
 	padding: 4px var(--gutter);
-	overflow-x: auto;
+	/* Sideways only: overflow-x alone would let it scroll up and down too,
+	   by a pixel or two, wherever the chips come out a touch tall. */
+	overflow: auto hidden;
 	overscroll-behavior-x: contain;
 	scrollbar-width: none;
+}
+
+/* fit: chips that don't fit wrap onto a second line, which is cut off. */
+.row[data-fit="true"] {
+	flex-wrap: wrap;
+	height: 44px;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 4px 0;
+	overflow: hidden;
 }
 
 .row::-webkit-scrollbar {

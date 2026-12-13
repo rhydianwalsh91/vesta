@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router";
-import { AddForm, type AddTarget } from "./AddForm";
+import { AddForm, type AddTarget, type OpenAdd } from "./AddForm";
 import {
 	HomeIcon,
 	PantryIcon,
@@ -14,22 +14,27 @@ import {
 
 // Every page sits above the floating tab bar, like a phone app. Add opens a
 // sheet that starts on the pantry when you're on the pantry page, otherwise
-// the list.
+// the list. Pages can open it too (useOutletContext<OpenAdd>()), on a given
+// tab with a name already typed in.
 export function Layout() {
 	const { pathname } = useLocation();
-	// What the sheet adds to; null while it's shut.
-	const [adding, setAdding] = useState<AddTarget | null>(null);
+	// What the sheet adds to (and any name to start with); null while it's shut.
+	const [adding, setAdding] = useState<{
+		target: AddTarget;
+		name?: string;
+	} | null>(null);
+	const openAdd: OpenAdd = (target, name) => setAdding({ target, name });
 
 	return (
 		<>
-			<Outlet />
+			<Outlet context={openAdd} />
 			<TabBar
 				action={
 					<TabButton
 						icon={PlusIcon}
 						label="Add"
 						onClick={() =>
-							setAdding(pathname === "/pantry" ? "pantry" : "shopping")
+							openAdd(pathname === "/pantry" ? "pantry" : "shopping")
 						}
 					/>
 				}
@@ -47,8 +52,9 @@ export function Layout() {
 			<Sheet open={adding !== null} onClose={() => setAdding(null)} title="Add">
 				{adding && (
 					<AddForm
-						target={adding}
-						onTarget={setAdding}
+						target={adding.target}
+						name={adding.name}
+						onTarget={(target) => openAdd(target)}
 						onClose={() => setAdding(null)}
 					/>
 				)}
