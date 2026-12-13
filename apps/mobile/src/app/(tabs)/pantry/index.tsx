@@ -16,7 +16,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
-import { Color, router, Stack, useLocalSearchParams } from "expo-router";
+import { Color, Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { Storage } from "expo-sqlite/kv-store";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
@@ -30,6 +30,7 @@ import {
 	Text,
 	View,
 } from "react-native";
+import { Pressable as RowPressable } from "react-native-gesture-handler";
 import Swipeable, {
 	type SwipeableMethods,
 	SwipeDirection,
@@ -310,27 +311,36 @@ function Row({
 				}
 			}}
 		>
-			<View style={styles.row}>
-				<AisleIcon icon={icon} />
-				<View style={styles.text}>
-					<Text style={styles.name} numberOfLines={1}>
-						{item.name}
-					</Text>
-					{where && (
-						<Text style={styles.where} numberOfLines={1}>
-							{where}
-						</Text>
+			{/* Gesture Handler's Pressable, so a swipe cancels the tap. Its style must
+			    be plain (Link merges it), so the pressed grey is a child instead. */}
+			<Link href={{ pathname: "/item/[id]", params: { id: item.id } }} asChild>
+				<RowPressable style={styles.row}>
+					{({ pressed }) => (
+						<>
+							{pressed && <View style={styles.rowPressed} />}
+							<AisleIcon icon={icon} />
+							<View style={styles.text}>
+								<Text style={styles.name} numberOfLines={1}>
+									{item.name}
+								</Text>
+								{where && (
+									<Text style={styles.where} numberOfLines={1}>
+										{where}
+									</Text>
+								)}
+							</View>
+							{item.status === "low" && <Text style={styles.low}>Low</Text>}
+							{item.status === "out" && <Text style={styles.out}>Out</Text>}
+							<SymbolView
+								name="chevron.right"
+								tintColor={Color.ios.tertiaryLabel}
+								size={14}
+								weight="semibold"
+							/>
+						</>
 					)}
-				</View>
-				{item.status === "low" && <Text style={styles.low}>Low</Text>}
-				{item.status === "out" && <Text style={styles.out}>Out</Text>}
-				<SymbolView
-					name="chevron.right"
-					tintColor={Color.ios.tertiaryLabel}
-					size={14}
-					weight="semibold"
-				/>
-			</View>
+				</RowPressable>
+			</Link>
 			{shop.data && (
 				<View style={styles.status}>
 					<Text style={styles.statusText}>
@@ -434,6 +444,11 @@ const styles = StyleSheet.create({
 		minHeight: 52,
 		paddingHorizontal: 16,
 		paddingVertical: 10,
+	},
+	rowPressed: {
+		position: "absolute",
+		inset: 0,
+		backgroundColor: Color.ios.systemFill,
 	},
 	// The card a row sits on; it clips the swipe actions to the card's corners.
 	swipe: { marginHorizontal: 16, overflow: "hidden", backgroundColor: card },
