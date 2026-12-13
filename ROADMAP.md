@@ -40,12 +40,13 @@ How to do it without building a framework:
 |---|---|---|---|
 | 0 | Finish the foundations | - | Cheap now, painful later |
 | 1 | Shopping list v2 | - | Quick win; meals will feed into it |
+| 1b | Native iPhone app | 1 | The web app feels janky on iPhone. Every later module is built native-only |
 | 2 | My week + Today page | - | The backbone everything else reads |
 | 3 | Recipe bank | - | Your recipes in one place. BBC Good Food links import without AI |
 | 4 | Weekly meals | 1, 2, 3 | Pick recipes for the week's slots, then send them to shopping |
 | 5 | AI foundation + background jobs | 2, 3, 4 | Local model first. First uses: import any recipe page, meal ideas, plain-English week |
 | 6 | Chores | 2 | Spread across home evenings by rules. **Enrol in the Apple Developer Program now** |
-| 7 | Phone app: notifications + NFC writing | 5 | Push for everything; the tag writer gets unblocked too |
+| 7 | Phone app: notifications | 1b, 5 | Push for everything |
 | 8 | Commute + weather | 2 | Tube, Overground, Thameslink, forecast on Today |
 | 9 | Widgets | 7, 8 | Today and the commute on your home screen |
 | 10 | Daily briefing | 5 | Scheduled AI, low stakes |
@@ -70,6 +71,12 @@ From 8 onwards the order is yours to change: each one only needs what's above it
 - Add items by hand (no tag needed), delete pantry items.
 - Optional: sort by category ("aisle order").
 - **Done when:** the list is the only shopping list you use.
+
+## 1b. Native iPhone app
+
+The web app is frozen at v0.5.1 and gets fixes only. `apps/mobile` (Expo Router, stock iOS look with mint) is rebuilt to do everything the web app does: Pantry first, then Shopping, Add, Scanning, Settings and Home. It's built in Expo Go until you enrol in the Apple Developer Program. After that it moves to TestFlight, NFC tags open the app through Universal Links, and the app writes tags. The full plan is in `~/.claude/plans/okay-i-m-not-really-sharded-shamir-*.md`.
+
+- **Done when:** you reach for the app, not Safari, for everything Vesta does.
 
 ## 2. My week + Today page
 
@@ -159,19 +166,15 @@ chores { householdId, name, every: { n: number, unit: "day" | "week" | "month" }
 - **Apple Developer Program:** enrol while building this (£79/yr). Verification can take a few days, so you're ready for 7. The year starts when you pay, so don't enrol earlier unless you want NFC tag writing sooner.
 - **Done when:** Sunday's plan includes tonight-by-tonight chores, and Sunday is no longer the cleaning day.
 
-## 7. Phone app: notifications + NFC writing
+## 7. Phone app: notifications
 
-`apps/mobile` grows from the tag writer into the app that lives on your phone. Its screens stay in the web app; the native app is for what only a native app can do: push, NFC, widgets.
+By now `apps/mobile` is the app (see 1b), and its enrolment phase has already done the dev build, TestFlight and NFC writing. What's left here is push.
 
-**Swift or Expo? Stay on Expo (TypeScript).** It shares your schemas and API client, it's already started, and widgets no longer need Swift (see 9). Go Swift only if learning Swift is a goal in itself.
-
-- **Dev build:** add a bundle ID and install a dev build with Xcode. Expo Go stops working once native modules are added (see `zzz/mobile-progress.md`). TestFlight is optional, for installing updates without the cable.
-- **NFC writing:** steps 1–6 in `zzz/mobile-progress.md`, now unblocked.
-- **Push:** `expo-notifications` gives the app a push token, which it sends to the API. The server sends notifications through Expo's push service: one HTTP POST, with Apple's push key set up once in your Expo account. One `notify(userId, { title, body, url })` in core is used by every module, and tapping a notification opens the matching web page.
+**Swift or Expo? Stay on Expo (TypeScript).** It shares your schemas and API client, and widgets no longer need Swift (see 9). Go Swift only if learning Swift is a goal in itself.
+- **Push:** `expo-notifications` gives the app a push token, which it sends to the API. The server sends notifications through Expo's push service: one HTTP POST, with Apple's push key set up once in your Expo account. One `notify(userId, { title, body, url })` in core is used by every module, and tapping a notification opens the matching screen.
 - **Scheduled notifications** are jobs with a `runAfter`, from 5. See the notification list below.
 - **"When I get home" reminders** without geofencing: an iOS Shortcuts automation (Arrive → Home) calls `/api/today` with a Cloudflare service token (as the app does) and shows tonight's chores.
-- Not paying yet? Web push from the web app added to your home screen also works on iOS. Make it installable first with a manifest (`vite-plugin-pwa`), and know the catch: behind Cloudflare Access, the manifest needs `crossorigin="use-credentials"`, or a bypass rule for the manifest and icons. Native push is less fiddly and you need the account for NFC and widgets anyway.
-- **Done when:** your phone tells you what to do tonight, and you write tags from the app.
+- **Done when:** your phone tells you what to do tonight.
 
 ## 8. Commute + weather
 
