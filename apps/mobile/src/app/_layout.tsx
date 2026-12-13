@@ -1,16 +1,29 @@
+import {
+	focusManager,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import { Stack, ThemeProvider } from "expo-router";
+import { AppState } from "react-native";
 import { navigationTheme } from "../theme";
 
-// The root of the app: one stack (a pile of screens) that every screen sits in.
-// The tab bar is its first screen. Sheets like Add will slide up over it later.
+// One cache for the whole app; every useQuery reads from it.
+const queryClient = new QueryClient();
+
+AppState.addEventListener("change", (state) => {
+	focusManager.setFocused(state === "active");
+});
+
 export default function RootLayout() {
 	return (
-		// Every stack inside reads its colours from here.
-		<ThemeProvider value={navigationTheme}>
-			<Stack>
-				{/* Each tab draws its own header, so the root stack shows none. */}
-				<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-			</Stack>
-		</ThemeProvider>
+		<QueryClientProvider client={queryClient}>
+			{}
+			<ThemeProvider value={navigationTheme}>
+				<Stack>
+					{}
+					<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+				</Stack>
+			</ThemeProvider>
+		</QueryClientProvider>
 	);
 }
