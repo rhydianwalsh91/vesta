@@ -5,8 +5,6 @@ import {
 	Alert,
 	Button,
 	Card,
-	CardLink,
-	CardNav,
 	Checkbox,
 	ChevronIcon,
 	Chip,
@@ -247,12 +245,6 @@ export function UiPage() {
 					TabBar, TabLink and TabButton (Add): the floating bar along the bottom
 					of every page.
 				</p>
-				<CardNav>
-					<CardLink to="/">Home</CardLink>
-					<CardLink to="/shopping" detail="3 to buy">
-						Shopping list
-					</CardLink>
-				</CardNav>
 			</Section>
 		</Page>
 	);

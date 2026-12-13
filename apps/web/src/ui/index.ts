@@ -13,6 +13,7 @@
 // text colour and hide from screen readers, so an icon-only button needs an aria-label.
 export {
 	Archive as PantryIcon,
+	BatteryLow as LowIcon,
 	ChevronRight as ChevronIcon,
 	Ellipsis as MoreIcon,
 	Flashlight as TorchIcon,
@@ -20,6 +21,7 @@ export {
 	ImagePlus as PhotoIcon,
 	Info as InfoIcon,
 	Nfc as TagIcon,
+	PackageX as OutIcon,
 	Plus as PlusIcon,
 	ScanBarcode as ScanIcon,
 	Settings as SettingsIcon,
@@ -54,7 +56,6 @@ export { Section } from "./layout/Section";
 export { List } from "./lists/List";
 export { ListRow } from "./lists/ListRow";
 // Navigation: getting between pages
-export { CardLink, CardNav } from "./navigation/CardLink";
 export { TabBar, TabButton, TabLink } from "./navigation/TabBar";
 // Overlays: things that open over the page
 export { Sheet } from "./overlays/Sheet";

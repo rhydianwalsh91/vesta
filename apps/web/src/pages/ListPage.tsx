@@ -282,13 +282,13 @@ function useEntryActions(entry: ListEntry) {
 // One entry: tick it, swipe left for More or Remove, or hold it for More.
 // Swipe right: Restocked for a pantry thing (it says so, and where it's kept,
 // under its name), or Add to pantry for a one-off. The quantity only shows
-// when it's over 1.
-function EntryRow({
+// when it's over 1. Home shows these too, without the menu (no onMore).
+export function EntryRow({
 	entry,
 	onMore,
 }: {
 	entry: ListEntry;
-	onMore: (id: string) => void;
+	onMore?: (id: string) => void;
 }) {
 	const { change, patch, remove, restock } = useEntryActions(entry);
 	const { item, oneOff } = usePantryItem(entry);
@@ -300,7 +300,7 @@ function EntryRow({
 	return (
 		<ListRow
 			layoutId={entry.id}
-			onLongPress={() => onMore(entry.id)}
+			onLongPress={onMore && (() => onMore(entry.id))}
 			leadingActions={
 				oneOff ? (
 					<Button
@@ -321,9 +321,11 @@ function EntryRow({
 			}
 			actions={
 				<>
-					<Button variant="neutral" onClick={() => onMore(entry.id)}>
-						More
-					</Button>
+					{onMore && (
+						<Button variant="neutral" onClick={() => onMore(entry.id)}>
+							More
+						</Button>
+					)}
 					<Button
 						variant="destructive"
 						disabled={change.isPending}
