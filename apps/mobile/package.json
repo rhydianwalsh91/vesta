@@ -2,7 +2,7 @@
 	"name": "@vesta/mobile",
 	"version": "1.0.0",
 	"private": true,
-	"main": "index.ts",
+	"main": "expo-router/entry",
 	"scripts": {
 		"start": "expo start",
 		"typecheck": "tsc --noEmit"
