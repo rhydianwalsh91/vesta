@@ -347,7 +347,7 @@ function Row({
 					<Link.MenuAction icon="cart.badge.plus" onPress={() => shop.mutate()}>
 						Add to list
 					</Link.MenuAction>
-					<Link.MenuAction icon="trash" destructive onPress={remove}>
+					<Link.MenuAction icon="trash" destructive onPress={() => remove()}>
 						Delete
 					</Link.MenuAction>
 				</Link.Menu>

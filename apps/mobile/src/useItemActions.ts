@@ -50,13 +50,21 @@ export function useItemActions(item: PantryEntry) {
 		},
 		onSuccess: () => refresh(pantryQuery, shoppingQuery),
 	});
-	const remove = () =>
+	// after: what to do once you've said yes, like closing the item's sheet.
+	const remove = (after?: () => void) =>
 		Alert.alert(
 			`Delete ${item.name}?`,
 			"Its tags will ask what they are next time you scan them.",
 			[
 				{ text: "Cancel", style: "cancel" },
-				{ text: "Delete", style: "destructive", onPress: () => del.mutate() },
+				{
+					text: "Delete",
+					style: "destructive",
+					onPress: () => {
+						del.mutate();
+						after?.();
+					},
+				},
 			],
 		);
 

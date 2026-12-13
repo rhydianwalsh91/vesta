@@ -6,9 +6,12 @@ import type {
 	PantryStatus,
 	UpdatePantryItemInput,
 } from "@vesta/shared";
-import { Color, useLocalSearchParams } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { Color, router, useLocalSearchParams } from "expo-router";
+import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
 	ActivityIndicator,
+	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
@@ -17,8 +20,9 @@ import {
 import { AisleIcon } from "../../AisleIcon";
 import { client } from "../../api";
 import { locationsQuery, pantryQuery, shoppingQuery } from "../../queries";
-import { accent, card } from "../../theme";
+import { accent, card, onAccent } from "../../theme";
 import { useAisles } from "../../useAisles";
+import { useItemActions } from "../../useItemActions";
 
 const LEFT: Record<PantryStatus, string> = {
 	in: "Plenty",
@@ -50,6 +54,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	const queryClient = useQueryClient();
 	const { aisles, iconOf, nameOf } = useAisles();
 	const { data: locations = [] } = useQuery(locationsQuery);
+	const { shop, undo, del, remove } = useItemActions(item);
 	// Every change goes through this; each call hands it the request to send.
 	const change = useMutation({
 		mutationFn: async (
@@ -124,6 +129,39 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					</Text>
 				</View>
 			</View>
+
+			{/* Adding to the list comes first: it's where a scanned barcode lands.
+			    Straight after adding, the tile becomes Undo. */}
+			<View style={styles.tiles}>
+				{shop.data ? (
+					<Tile
+						icon="arrow.uturn.backward"
+						label="Undo"
+						disabled={undo.isPending}
+						onPress={() => undo.mutate()}
+					/>
+				) : (
+					<Tile
+						icon="cart.badge.plus"
+						label="Add to list"
+						primary
+						disabled={shop.isPending}
+						onPress={() => {
+							Haptics.notificationAsync(
+								Haptics.NotificationFeedbackType.Success,
+							);
+							shop.mutate();
+						}}
+					/>
+				)}
+			</View>
+			{shop.data && (
+				<Text style={styles.footnote}>
+					{shop.data.result === "added"
+						? "Added to the shopping list."
+						: `${shop.data.entry.qty} on the shopping list.`}
+				</Text>
+			)}
 
 			<View style={styles.section}>
 				<Text style={styles.header}>How much is left</Text>
@@ -203,8 +241,8 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</View>
 			</View>
 
-			{change.isError && (
-				<Text style={styles.error}>Couldn't save that. Try again.</Text>
+			{(change.isError || shop.isError || undo.isError || del.isError) && (
+				<Text style={styles.error}>Couldn't do that. Try again.</Text>
 			)}
 			<Text style={styles.footnote}>
 				Added{" "}
@@ -212,7 +250,55 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 					dateStyle: "long",
 				})}
 			</Text>
+			{/* Closes the sheet once you've said yes; the pantry reloads without it. */}
+			<Pressable
+				onPress={() => remove(() => router.back())}
+				style={({ pressed }) => [
+					styles.card,
+					styles.deleteRow,
+					pressed && styles.pressed,
+				]}
+			>
+				<Text style={styles.delete}>Delete item</Text>
+			</Pressable>
 		</ScrollView>
+	);
+}
+
+// A big square button for the sheet's main actions.
+function Tile({
+	icon,
+	label,
+	primary,
+	disabled,
+	onPress,
+}: {
+	icon: SFSymbol;
+	label: string;
+	primary?: boolean;
+	disabled?: boolean;
+	onPress: () => void;
+}) {
+	return (
+		<Pressable
+			accessibilityRole="button"
+			disabled={disabled}
+			onPress={onPress}
+			style={({ pressed }) => [
+				styles.tile,
+				primary && styles.tilePrimary,
+				(pressed || disabled) && styles.pressed,
+			]}
+		>
+			<SymbolView
+				name={icon}
+				tintColor={primary ? onAccent : accent}
+				size={24}
+			/>
+			<Text style={[styles.tileText, primary && styles.tileTextPrimary]}>
+				{label}
+			</Text>
+		</Pressable>
 	);
 }
 
@@ -248,5 +334,21 @@ const styles = StyleSheet.create({
 	},
 	footnote: { marginLeft: 4, fontSize: 13, color: Color.ios.secondaryLabel },
 	error: { marginLeft: 4, fontSize: 15, color: Color.ios.systemRed },
+	tiles: { flexDirection: "row", gap: 12 },
+	tile: {
+		flex: 1,
+		alignItems: "center",
+		gap: 6,
+		paddingVertical: 14,
+		borderRadius: 16,
+		borderCurve: "continuous",
+		backgroundColor: card,
+	},
+	tilePrimary: { backgroundColor: accent },
+	tileText: { fontSize: 15, fontWeight: "600", color: accent },
+	tileTextPrimary: { color: onAccent },
+	pressed: { opacity: 0.6 },
+	deleteRow: { minHeight: 48, justifyContent: "center" },
+	delete: { fontSize: 17, color: Color.ios.systemRed },
 	gone: { marginTop: 48, textAlign: "center", color: Color.ios.secondaryLabel },
 });
