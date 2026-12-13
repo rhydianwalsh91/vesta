@@ -18,12 +18,14 @@ body {
 }
 
 /* Mobile first: one column with 20px gutters, capped so it stays readable on
-   desktop. Padding clears the notch, the home indicator and the floating tab bar. */
+   desktop. Padding clears the notch, the home indicator and the floating tab
+   bar. The top gets 24px past the notch: iOS blurs content just under the
+   status bar, and 8px left the first line half in it. */
 #root {
 	max-width: 32rem;
 	min-height: 100svh;
 	margin: 0 auto;
-	padding: calc(var(--space-1) + env(safe-area-inset-top))
+	padding: calc(var(--space-3) + env(safe-area-inset-top))
 		calc(var(--gutter) + env(safe-area-inset-right))
 		calc(var(--tab-bar-height) + var(--space-4) + env(safe-area-inset-bottom))
 		calc(var(--gutter) + env(safe-area-inset-left));
