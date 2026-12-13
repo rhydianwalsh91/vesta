@@ -17,10 +17,8 @@ AppState.addEventListener("change", (state) => {
 export default function RootLayout() {
 	return (
 		<QueryClientProvider client={queryClient}>
-			{}
 			<ThemeProvider value={navigationTheme}>
 				<Stack>
-					{}
 					<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 				</Stack>
 			</ThemeProvider>
