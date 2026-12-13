@@ -27,7 +27,6 @@ import {
 	SearchInput,
 	Section,
 	SegmentedControl,
-	Select,
 	SettingsIcon,
 	Sheet,
 	ShoppingIcon,
@@ -136,13 +135,6 @@ export function UiPage() {
 					<Form onSubmit={(e) => e.preventDefault()}>
 						<Field label="Name">
 							<Input placeholder="e.g. Olive oil" />
-						</Field>
-						<Field label="Select (being replaced by PickerRow)">
-							<Select defaultValue="dairy">
-								<option value="produce">Fruit & veg</option>
-								<option value="dairy">Milk, cheese & eggs</option>
-								<option value="other">Other</option>
-							</Select>
 						</Field>
 						<Button type="submit" variant="primary">
 							Save

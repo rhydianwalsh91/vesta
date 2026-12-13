@@ -45,7 +45,6 @@ export { Form } from "./forms/Form";
 export { Input, SearchInput } from "./forms/Input";
 export { PickerRow } from "./forms/PickerRow";
 export { SegmentedControl } from "./forms/SegmentedControl";
-export { Select } from "./forms/Select";
 export { Stepper } from "./forms/Stepper";
 export { AisleIcon } from "./icons/AisleIcon";
 // Layout: page structure
