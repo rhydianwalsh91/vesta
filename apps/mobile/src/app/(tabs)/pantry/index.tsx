@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { PantryEntry } from "@vesta/shared";
-import { Color, Stack } from "expo-router";
+import { Color, router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import {
 	ActivityIndicator,
+	Pressable,
+	ScrollView,
 	SectionList,
 	StyleSheet,
 	Text,
@@ -12,7 +14,7 @@ import {
 } from "react-native";
 import { AisleIcon } from "../../../AisleIcon";
 import { pantryQuery } from "../../../queries";
-import { card } from "../../../theme";
+import { accent, card, onAccent } from "../../../theme";
 import { useAisles } from "../../../useAisles";
 
 // One section per location, A to Z with No location last; items A to Z.
@@ -41,8 +43,28 @@ export default function PantryScreen() {
 	const { iconOf } = useAisles();
 	const [query, setQuery] = useState("");
 	const words = query.trim().toLocaleLowerCase();
-	const shown = (items ?? []).filter((item) =>
-		item.name.toLocaleLowerCase().includes(words),
+	const places = byLocation(items ?? []);
+	const inParam = useLocalSearchParams<{ in?: string }>().in ?? "";
+	const filter =
+		inParam === "low" ||
+		inParam === "out" ||
+		places.some((place) => place.key === inParam)
+			? inParam
+			: "all";
+	const shown = (items ?? []).filter(
+		(item) =>
+			item.name.toLocaleLowerCase().includes(words) &&
+			(filter === "all" ||
+				item.status === filter ||
+				(item.locationId ?? "none") === filter),
+	);
+	const chip = (key: string, label: string) => (
+		<Chip
+			key={key}
+			label={label}
+			selected={filter === key}
+			onPress={() => router.setParams({ in: key === "all" ? undefined : key })}
+		/>
 	);
 
 	return (
@@ -60,6 +82,18 @@ export default function PantryScreen() {
 				sections={byLocation(shown)}
 				keyExtractor={(item) => item.id}
 				stickySectionHeadersEnabled={false}
+				ListHeaderComponent={
+					<ScrollView
+						horizontal
+						showsHorizontalScrollIndicator={false}
+						contentContainerStyle={styles.chips}
+					>
+						{chip("all", "All")}
+						{chip("low", "Low")}
+						{chip("out", "Out")}
+						{places.map((place) => chip(place.key, place.title))}
+					</ScrollView>
+				}
 				renderSectionHeader={({ section }) => (
 					<Text style={styles.header}>{section.title}</Text>
 				)}
@@ -119,6 +153,33 @@ function Row({
 	);
 }
 
+function Chip({
+	label,
+	selected,
+	onPress,
+}: {
+	label: string;
+	selected: boolean;
+	onPress: () => void;
+}) {
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityState={{ selected }}
+			onPress={onPress}
+			style={({ pressed }) => [
+				styles.chip,
+				selected && styles.chipOn,
+				pressed && styles.pressed,
+			]}
+		>
+			<Text style={[styles.chipText, selected && styles.chipTextOn]}>
+				{label}
+			</Text>
+		</Pressable>
+	);
+}
+
 // A hairline between rows, starting after the icon like iOS's own lists.
 function Separator() {
 	return (
@@ -130,6 +191,17 @@ function Separator() {
 
 const styles = StyleSheet.create({
 	list: { paddingBottom: 32 },
+	chips: { gap: 8, paddingHorizontal: 16, paddingTop: 8 },
+	chip: {
+		paddingHorizontal: 14,
+		paddingVertical: 7,
+		borderRadius: 999,
+		backgroundColor: card,
+	},
+	chipOn: { backgroundColor: accent },
+	chipText: { fontSize: 15, fontWeight: "500", color: Color.ios.label },
+	chipTextOn: { color: onAccent },
+	pressed: { opacity: 0.6 },
 	header: {
 		marginHorizontal: 32,
 		marginTop: 24,
