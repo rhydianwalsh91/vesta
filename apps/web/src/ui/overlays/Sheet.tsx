@@ -7,7 +7,7 @@ import {
 	useReducedMotion,
 	useTransform,
 } from "motion/react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "../buttons/Button";
 import styles from "./Sheet.module.css";
 
@@ -64,9 +64,15 @@ export function Sheet({
 	const expand = () => y.get() > 0 && animate(y, 0, spring);
 
 	// While it slides shut, keep showing what it showed: pages often empty a
-	// sheet the moment it's closed ({item && <Details />}).
+	// sheet the moment it's closed ({item && <Details />}). Once it's fully
+	// shut, show nothing, so the next open starts fresh (no text left in a
+	// field, no old "Added" message).
 	const shown = useRef({ title, children });
 	if (open) shown.current = { title, children };
+	const [shut, setShut] = useState(!open);
+	if (open && shut) setShut(false);
+	const isOpen = useRef(open);
+	isOpen.current = open;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: measure only reads refs
 	useEffect(() => {
@@ -85,7 +91,12 @@ export function Sheet({
 			animate(y, medium, transition);
 		}
 		if (!open && d.open)
-			animate(y, measure().hidden, transition).then(() => d.close());
+			animate(y, measure().hidden, transition).then(() => {
+				// Opened again while sliding shut: leave it open.
+				if (isOpen.current) return;
+				d.close();
+				setShut(true);
+			});
 	}, [open, y, reduce]);
 
 	// iPhone Safari puts the keyboard over the page instead of shrinking it,
@@ -173,7 +184,7 @@ export function Sheet({
 					onScroll={expand}
 					onFocus={(e) => e.target.matches(TEXT_FIELD) && expand()}
 				>
-					{shown.current.children}
+					{!shut && shown.current.children}
 				</div>
 			</motion.div>
 		</dialog>
