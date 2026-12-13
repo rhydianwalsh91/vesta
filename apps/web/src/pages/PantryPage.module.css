@@ -76,3 +76,13 @@
 	grid-auto-columns: 1fr;
 	gap: 12px;
 }
+
+/* Back to the cards: a link, but tall enough for a thumb. */
+.back {
+	align-self: flex-start;
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	font-weight: 600;
+	text-decoration: none;
+}
