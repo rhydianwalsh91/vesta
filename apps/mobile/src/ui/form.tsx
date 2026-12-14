@@ -6,7 +6,9 @@ import {
 	Text as SwiftUIText,
 } from "@expo/ui/swift-ui";
 import {
-	ignoreSafeArea,
+	fixedSize,
+	layoutPriority,
+	lineLimit,
 	pickerStyle,
 	tag,
 	tint,
@@ -55,18 +57,24 @@ export function MenuRow<T extends string>({
 }) {
 	return (
 		// centre: Host puts smaller content in its top corner otherwise.
-		<Host style={styles.menuRow} alignment="center">
-			{/* SwiftUI moves its views out of the keyboard's way by itself. Opening
-			    the Add sheet brings the keyboard up as the sheet slides in, which
-			    squashed this row into its top half. React Native already places
-			    the sheet above the keyboard, so SwiftUI needn't. */}
-			<HStack modifiers={[ignoreSafeArea({ regions: "keyboard" })]}>
-				<SwiftUIText>{label}</SwiftUIText>
+		// ignoreSafeArea: SwiftUI's host keeps its content clear of the keyboard and
+		// the home bar by itself. Near the bottom of a half-height sheet, or as the
+		// keyboard comes up, that squashed this row into its top half. React Native
+		// already lays the sheet out around both, so the host needn't.
+		<Host style={styles.menuRow} alignment="center" ignoreSafeArea="all">
+			<HStack>
+				{/* The label keeps its width; the value gets the rest, on one line. */}
+				<SwiftUIText modifiers={[fixedSize()]}>{label}</SwiftUIText>
 				<Spacer />
 				<Picker
 					selection={value}
 					onSelectionChange={onChange}
-					modifiers={[pickerStyle("menu"), tint(accent)]}
+					modifiers={[
+						pickerStyle("menu"),
+						tint(accent),
+						lineLimit(1),
+						layoutPriority(1),
+					]}
 				>
 					{options.map(([option, text]) => (
 						<SwiftUIText key={option} modifiers={[tag(option)]}>
