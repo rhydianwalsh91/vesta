@@ -1,5 +1,5 @@
 import { Color } from "expo-router";
-import { type ReactNode, useState } from "react";
+import { Children, Fragment, type ReactNode, useState } from "react";
 import {
 	type AccessibilityRole,
 	type AccessibilityState,
@@ -7,6 +7,7 @@ import {
 	View,
 } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
+import { Surface } from "./Surface";
 
 // Rows on rounded cards, in sections, iOS Settings style: what the pantry and
 // shopping lists share.
@@ -50,13 +51,38 @@ export function TapRow({
 	);
 }
 
-// A hairline between rows, starting after the icon like iOS's own lists.
-// inset: where the line starts, for rows with more in front of the text.
-export function Separator({ inset = 60 }: { inset?: number }) {
+// For a SectionList whose sections are each one ListCard: every section's rows
+// become its single item, so renderItem gets them all at once.
+export const asCards = <S extends { data: unknown[] }>(sections: S[]) =>
+	sections.map((section) => ({
+		...section,
+		data: [section.data] as S["data"][],
+	}));
+
+// A section's rows on one piece of glass, like a group in the Settings app,
+// with a hairline between each. inset: where the hairlines start, after the
+// icon like iOS's own lists (further for rows with more in front of the text).
+export function ListCard({
+	children,
+	inset = 60,
+}: {
+	children: ReactNode;
+	inset?: number;
+}) {
+	const rows = Children.toArray(children);
 	return (
-		<View style={[rowStyles.separator, { paddingLeft: inset }]}>
-			<View style={rowStyles.line} />
-		</View>
+		<Surface style={rowStyles.card}>
+			{rows.map((row, i) => (
+				<Fragment key={(row as { key?: string }).key ?? i}>
+					{i > 0 && (
+						<View style={{ paddingLeft: inset }}>
+							<View style={rowStyles.line} />
+						</View>
+					)}
+					{row}
+				</Fragment>
+			))}
+		</Surface>
 	);
 }
 
@@ -96,7 +122,12 @@ export const rowStyles = StyleSheet.create({
 	name: { fontSize: 17, color: Color.ios.label },
 	ticked: { color: Color.ios.secondaryLabel },
 	where: { fontSize: 13, color: Color.ios.secondaryLabel },
-	separator: { marginHorizontal: 16 },
+	card: {
+		marginHorizontal: 16,
+		borderRadius: 16,
+		borderCurve: "continuous",
+		overflow: "hidden",
+	},
 	line: {
 		height: StyleSheet.hairlineWidth,
 		backgroundColor: Color.ios.separator,

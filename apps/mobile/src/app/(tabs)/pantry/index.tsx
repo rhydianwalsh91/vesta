@@ -31,12 +31,13 @@ import {
 } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
 import { pantryQuery } from "../../../queries";
-import { accent, onAccent } from "../../../theme";
+import { accent } from "../../../theme";
 import {
 	AisleIcon,
+	asCards,
+	Chip,
+	ListCard,
 	rowStyles,
-	Separator,
-	Surface,
 	SwipeRow,
 	TapRow,
 } from "../../../ui";
@@ -155,6 +156,14 @@ export default function PantryScreen() {
 
 	return (
 		<>
+			<Stack.Toolbar placement="right">
+				<Stack.Toolbar.Button
+					icon="plus"
+					onPress={() =>
+						router.push({ pathname: "/add", params: { target: "pantry" } })
+					}
+				/>
+			</Stack.Toolbar>
 			<Stack.SearchBar
 				ref={search}
 				placeholder="Search"
@@ -171,11 +180,13 @@ export default function PantryScreen() {
 					query ? search.current?.blur() : search.current?.cancelSearch()
 				}
 				contentContainerStyle={rowStyles.list}
-				sections={sectionsOf(
-					shown.sort(SORTS[sort].compare),
-					grouping === "aisle" ? byAisle : byLocation,
+				sections={asCards(
+					sectionsOf(
+						shown.sort(SORTS[sort].compare),
+						grouping === "aisle" ? byAisle : byLocation,
+					),
 				)}
-				keyExtractor={(item) => item.id}
+				keyExtractor={(rows) => rows[0]?.id ?? ""}
 				stickySectionHeadersEnabled={false}
 				ListHeaderComponent={
 					<ScrollView
@@ -231,16 +242,18 @@ export default function PantryScreen() {
 				renderSectionHeader={({ section }) => (
 					<Text style={rowStyles.header}>{section.title}</Text>
 				)}
-				renderItem={({ item, index, section }) => (
-					<Row
-						item={item}
-						icon={iconOf(item.category)}
-						where={grouping === "aisle" ? item.locationName : undefined}
-						first={index === 0}
-						last={index === section.data.length - 1}
-					/>
+				renderItem={({ item: rows }) => (
+					<ListCard>
+						{rows.map((item) => (
+							<Row
+								key={item.id}
+								item={item}
+								icon={iconOf(item.category)}
+								where={grouping === "aisle" ? item.locationName : undefined}
+							/>
+						))}
+					</ListCard>
 				)}
-				ItemSeparatorComponent={Separator}
 				ListEmptyComponent={
 					isPending ? (
 						<ActivityIndicator style={rowStyles.empty} />
@@ -263,16 +276,12 @@ function Row({
 	item,
 	icon,
 	where,
-	first,
-	last,
 }: {
 	item: PantryEntry;
 	icon: string;
 	where?: string;
-	first: boolean;
-	last: boolean;
 }) {
-	const { shop, undo, del, remove } = useItemActions(item);
+	const { shop, undo, undoShop, del, remove } = useItemActions(item);
 	// "Added" shows under the row for a few seconds, with Undo.
 	useEffect(() => {
 		if (!shop.isSuccess) return;
@@ -282,8 +291,6 @@ function Row({
 
 	return (
 		<SwipeRow
-			first={first}
-			last={last}
 			left={{
 				icon: "cart.badge.plus",
 				label: "Add to list",
@@ -349,7 +356,7 @@ function Row({
 							? "Added to the shopping list"
 							: `${shop.data.entry.qty} on the shopping list`}
 					</Text>
-					<Pressable disabled={undo.isPending} onPress={() => undo.mutate()}>
+					<Pressable disabled={undo.isPending} onPress={undoShop}>
 						<Text style={styles.undo}>Undo</Text>
 					</Pressable>
 				</View>
@@ -363,40 +370,8 @@ function Row({
 	);
 }
 
-function Chip({
-	label,
-	selected,
-	onPress,
-}: {
-	label: string;
-	selected: boolean;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			accessibilityRole="button"
-			accessibilityState={{ selected }}
-			onPress={onPress}
-			style={({ pressed }) => pressed && styles.pressed}
-		>
-			<Surface tint={selected ? accent : undefined} style={styles.chip}>
-				<Text style={[styles.chipText, selected && styles.chipTextOn]}>
-					{label}
-				</Text>
-			</Surface>
-		</Pressable>
-	);
-}
-
 const styles = StyleSheet.create({
 	chips: { gap: 8, alignItems: "center", paddingHorizontal: 16, paddingTop: 8 },
-	chip: {
-		paddingHorizontal: 14,
-		paddingVertical: 7,
-		borderRadius: 999,
-	},
-	chipText: { fontSize: 15, fontWeight: "500", color: Color.ios.label },
-	chipTextOn: { color: onAccent },
 	pressed: { opacity: 0.6 },
 	undo: { fontSize: 13, fontWeight: "600", color: accent },
 	low: { fontSize: 15, fontWeight: "600", color: Color.ios.systemOrange },

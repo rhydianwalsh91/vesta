@@ -1,5 +1,5 @@
 import { Host, Picker, Text as SwiftUIText } from "@expo/ui/swift-ui";
-import { pickerStyle, tag, tint } from "@expo/ui/swift-ui/modifiers";
+import { pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
 	PantryEntry,
@@ -23,8 +23,7 @@ import {
 } from "react-native";
 import { client } from "../../api";
 import { locationsQuery, pantryQuery, shoppingQuery } from "../../queries";
-import { accent } from "../../theme";
-import { AisleIcon, Button, Surface } from "../../ui";
+import { AisleIcon, Button, FormCard, MenuRow, Surface } from "../../ui";
 import { useAisles } from "../../useAisles";
 import { useItemActions } from "../../useItemActions";
 
@@ -76,7 +75,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	const queryClient = useQueryClient();
 	const { aisles, iconOf, nameOf } = useAisles();
 	const { data: locations = [] } = useQuery(locationsQuery);
-	const { shop, undo, del, remove } = useItemActions(item);
+	const { shop, undo, undoShop, del, remove } = useItemActions(item);
 	// Every change goes through this; each call hands it the request to send.
 	const change = useMutation({
 		mutationFn: async (
@@ -213,7 +212,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						icon="arrow.uturn.backward"
 						label="Undo"
 						disabled={undo.isPending}
-						onPress={() => undo.mutate()}
+						onPress={undoShop}
 					/>
 				) : (
 					<Button
@@ -303,42 +302,23 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</Text>
 			</View>
 
-			<Surface style={styles.card}>
-				<View style={styles.row}>
-					<Text style={styles.rowLabel}>Where it's kept</Text>
-					<Host matchContents alignment="trailing">
-						<Picker
-							selection={item.locationId ?? ""}
-							onSelectionChange={setLocation}
-							modifiers={[pickerStyle("menu"), tint(accent)]}
-						>
-							<SwiftUIText modifiers={[tag("")]}>No location</SwiftUIText>
-							{locations.map((location) => (
-								<SwiftUIText key={location.id} modifiers={[tag(location.id)]}>
-									{location.name}
-								</SwiftUIText>
-							))}
-						</Picker>
-					</Host>
-				</View>
-				<View style={styles.line} />
-				<View style={styles.row}>
-					<Text style={styles.rowLabel}>Aisle</Text>
-					<Host matchContents alignment="trailing">
-						<Picker
-							selection={item.category}
-							onSelectionChange={setAisle}
-							modifiers={[pickerStyle("menu"), tint(accent)]}
-						>
-							{aisles.map((aisle) => (
-								<SwiftUIText key={aisle.id} modifiers={[tag(aisle.id)]}>
-									{aisle.name}
-								</SwiftUIText>
-							))}
-						</Picker>
-					</Host>
-				</View>
-			</Surface>
+			<FormCard>
+				<MenuRow
+					label="Where it's kept"
+					value={item.locationId ?? ""}
+					options={[
+						["", "No location"],
+						...locations.map((l): [string, string] => [l.id, l.name]),
+					]}
+					onChange={setLocation}
+				/>
+				<MenuRow
+					label="Aisle"
+					value={item.category}
+					options={aisles.map((a): [string, string] => [a.id, a.name])}
+					onChange={setAisle}
+				/>
+			</FormCard>
 
 			{(change.isError ||
 				shop.isError ||
@@ -387,22 +367,6 @@ const styles = StyleSheet.create({
 		fontSize: 13,
 		textTransform: "uppercase",
 		color: Color.ios.secondaryLabel,
-	},
-	card: {
-		paddingLeft: 16,
-		borderRadius: 16,
-		borderCurve: "continuous",
-	},
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		minHeight: 48,
-		paddingRight: 8,
-	},
-	rowLabel: { flex: 1, fontSize: 17, color: Color.ios.label },
-	line: {
-		height: StyleSheet.hairlineWidth,
-		backgroundColor: Color.ios.separator,
 	},
 	footnote: { marginLeft: 4, fontSize: 13, color: Color.ios.secondaryLabel },
 	error: { marginLeft: 4, fontSize: 15, color: Color.ios.systemRed },

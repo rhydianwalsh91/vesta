@@ -40,6 +40,11 @@ const ICONS: Record<string, Icon> = {
 	clothes: ["tshirt.fill", "#6574cd"],
 };
 
+// Every icon, for a picker.
+export const AISLE_ICONS = Object.keys(ICONS);
+// An icon's symbol and colour, for drawing it in SwiftUI.
+export const aisleSymbol = (icon: string): Icon => ICONS[icon] ?? OTHER;
+
 export function AisleIcon({
 	icon,
 	size = 32,

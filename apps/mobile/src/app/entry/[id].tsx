@@ -1,15 +1,13 @@
-import { Host, Picker, Stepper, Text as SwiftUIText } from "@expo/ui/swift-ui";
-import { pickerStyle, tag, tint } from "@expo/ui/swift-ui/modifiers";
+import { Host, Stepper } from "@expo/ui/swift-ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ListEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color, router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { pantryQuery, shoppingQuery } from "../../queries";
-import { accent } from "../../theme";
-import { AisleIcon, Button, Surface } from "../../ui";
+import { AisleIcon, Button, FormCard, FormRow, MenuRow } from "../../ui";
 import { useAisles } from "../../useAisles";
-import { useEntryActions } from "../../useEntryActions";
+import { addToPantry, useEntryActions } from "../../useEntryActions";
 
 // One shopping list entry, in a small sheet: how many, which aisle, and
 // Restocked or Remove. Opened from a row's long-press menu.
@@ -49,8 +47,8 @@ function EntryDetails({ entry }: { entry: ListEntry }) {
 				</View>
 			</View>
 
-			<Surface style={styles.card}>
-				<View style={styles.row}>
+			<FormCard>
+				<FormRow>
 					<Host matchContents={{ vertical: true }} style={styles.grow}>
 						<Stepper
 							label={`Quantity: ${entry.qty}${entry.unit ? ` ${entry.unit}` : ""}`}
@@ -60,31 +58,19 @@ function EntryDetails({ entry }: { entry: ListEntry }) {
 							onValueChange={(qty) => patch({ qty })}
 						/>
 					</Host>
-				</View>
-				<View style={styles.line} />
-				<View style={styles.row}>
-					<Text style={styles.rowLabel}>Aisle</Text>
-					<Host matchContents alignment="trailing">
-						<Picker
-							selection={entry.category}
-							onSelectionChange={setAisle}
-							modifiers={[pickerStyle("menu"), tint(accent)]}
-						>
-							{aisles.map((aisle) => (
-								<SwiftUIText key={aisle.id} modifiers={[tag(aisle.id)]}>
-									{aisle.name}
-								</SwiftUIText>
-							))}
-						</Picker>
-					</Host>
-				</View>
-			</Surface>
+				</FormRow>
+				<MenuRow
+					label="Aisle"
+					value={entry.category}
+					options={aisles.map((a): [string, string] => [a.id, a.name])}
+					onChange={setAisle}
+				/>
+			</FormCard>
 
 			{change.isError && (
 				<Text style={styles.error}>Couldn't save that. Try again.</Text>
 			)}
-			{/* One-offs get Add to pantry here once the Add sheet exists (Phase 4). */}
-			{kept && (
+			{kept ? (
 				<Button
 					label="Restocked"
 					primary
@@ -92,6 +78,12 @@ function EntryDetails({ entry }: { entry: ListEntry }) {
 						Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 						restock();
 					})}
+				/>
+			) : (
+				<Button
+					label="Add to pantry"
+					primary
+					onPress={() => addToPantry(entry.name)}
 				/>
 			)}
 			<Button label="Remove from list" destructive onPress={andClose(remove)} />
@@ -105,23 +97,7 @@ const styles = StyleSheet.create({
 	titleText: { flex: 1 },
 	name: { fontSize: 28, fontWeight: "bold", color: Color.ios.label },
 	sub: { fontSize: 15, color: Color.ios.secondaryLabel },
-	card: {
-		paddingLeft: 16,
-		borderRadius: 16,
-		borderCurve: "continuous",
-	},
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		minHeight: 48,
-		paddingRight: 12,
-	},
 	grow: { flex: 1 },
-	rowLabel: { flex: 1, fontSize: 17, color: Color.ios.label },
-	line: {
-		height: StyleSheet.hairlineWidth,
-		backgroundColor: Color.ios.separator,
-	},
 	error: { marginLeft: 4, fontSize: 15, color: Color.ios.systemRed },
 	gone: { marginTop: 48, textAlign: "center", color: Color.ios.secondaryLabel },
 });

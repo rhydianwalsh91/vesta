@@ -13,7 +13,6 @@ import Animated, {
 	useAnimatedStyle,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Surface } from "./Surface";
 
 export type SwipeAction = {
 	icon: SFSymbol;
@@ -22,26 +21,24 @@ export type SwipeAction = {
 	onPress: () => void;
 };
 
+// How wide the button a swipe reveals is: where a short swipe stops.
+const BUTTON = 88;
 // Past this, letting go does the action, as in Mail.
 // ponytail: fixed points, not a share of the row's width; fine on phones.
 const FULL_SWIPE = 150;
 
-// A row on a card that swipes, like Mail. left: what a swipe right reveals;
-// right: what a swipe left reveals. A short swipe opens the row to show the
-// button, which you tap. A long one, past FULL_SWIPE (a tick tells you when),
-// does it as you let go. Tapping an open row closes it.
-// first/last round the card's top and bottom corners.
+// A row that swipes, like Mail. left: what a swipe right reveals; right: what
+// a swipe left reveals. A short swipe opens the row to show the button, which
+// you tap. A long one, past FULL_SWIPE (a tick tells you when), does it as you
+// let go. Tapping an open row closes it. The row is see-through, so it shows
+// the ListCard's glass it sits on.
 export function SwipeRow({
 	left,
 	right,
-	first,
-	last,
 	children,
 }: {
 	left?: SwipeAction;
 	right?: SwipeAction;
-	first: boolean;
-	last: boolean;
 	children: ReactNode;
 }) {
 	const swipe = useRef<SwipeableMethods>(null);
@@ -71,7 +68,7 @@ export function SwipeRow({
 	return (
 		<Swipeable
 			ref={swipe}
-			containerStyle={[styles.card, first && styles.first, last && styles.last]}
+			containerStyle={styles.clip}
 			renderLeftActions={left && panel(left, "left")}
 			renderRightActions={right && panel(right, "right")}
 			onSwipeableWillOpen={(direction) => {
@@ -81,16 +78,16 @@ export function SwipeRow({
 			onSwipeableOpen={() => setOpen(true)}
 			onSwipeableClose={() => setOpen(false)}
 		>
-			<Surface>
-				{children}
-				{open && <Closer onTap={() => swipe.current?.close()} />}
-			</Surface>
+			{children}
+			{open && <Closer onTap={() => swipe.current?.close()} />}
 		</Swipeable>
 	);
 }
 
-// The button a swipe reveals. Its colour runs on under the row, so a long
-// swipe shows one colour all the way.
+// The button a swipe reveals. Its colour covers exactly the gap the swipe has
+// opened, never more: the row is see-through, so anything under it would show.
+// The box Swipeable measures stays BUTTON wide, so a short swipe still stops
+// there; the coloured part inside grows with the drag.
 function Panel({
 	action,
 	side,
@@ -112,32 +109,33 @@ function Panel({
 			if (before !== null && now !== before) scheduleOnRN(onArm, now);
 		},
 	);
-	// Both sides' buttons sit behind the row, and each colour runs under it, so
-	// only the side being revealed shows.
-	const revealed = useAnimatedStyle(() => ({
-		opacity: (side === "left" ? translation.value > 0 : translation.value < 0)
-			? 1
-			: 0,
+	// As wide as the gap: right drags open the left button, left drags the right.
+	const gap = useAnimatedStyle(() => ({
+		width:
+			side === "left"
+				? Math.max(0, translation.value)
+				: Math.max(0, -translation.value),
 	}));
 	const tap = useTapGesture({ runOnJS: true, onActivate: onPress });
+	const edge = side === "left" ? { left: 0 } : { right: 0 };
 	return (
 		<GestureDetector gesture={tap}>
-			<Animated.View
-				style={[styles.action, { backgroundColor: action.color }, revealed]}
+			<View
+				style={styles.button}
 				accessible
 				accessibilityRole="button"
 				accessibilityLabel={action.label}
 			>
-				<View
-					style={[
-						styles.fill,
-						side === "left" ? { left: 0 } : { right: 0 },
-						{ backgroundColor: action.color },
-					]}
-				/>
-				<SymbolView name={action.icon} tintColor="white" size={22} />
-				<Text style={styles.actionText}>{action.label}</Text>
-			</Animated.View>
+				<Animated.View
+					style={[styles.gap, edge, { backgroundColor: action.color }, gap]}
+				>
+					{/* Pinned to the outer edge, so it doesn't stretch with the gap. */}
+					<View style={[styles.label, edge]}>
+						<SymbolView name={action.icon} tintColor="white" size={22} />
+						<Text style={styles.labelText}>{action.label}</Text>
+					</View>
+				</Animated.View>
+			</View>
 		</GestureDetector>
 	);
 }
@@ -153,25 +151,19 @@ function Closer({ onTap }: { onTap: () => void }) {
 }
 
 const styles = StyleSheet.create({
-	// The card clips the actions to its corners.
-	card: { marginHorizontal: 16, overflow: "hidden" },
-	first: {
-		borderTopLeftRadius: 16,
-		borderTopRightRadius: 16,
-		borderCurve: "continuous",
-	},
-	last: {
-		borderBottomLeftRadius: 16,
-		borderBottomRightRadius: 16,
-		borderCurve: "continuous",
-	},
-	action: {
-		width: 88,
+	// Keeps a swipe's colour inside the row.
+	clip: { overflow: "hidden" },
+	button: { width: BUTTON },
+	gap: { position: "absolute", top: 0, bottom: 0, overflow: "hidden" },
+	label: {
+		position: "absolute",
+		top: 0,
+		bottom: 0,
+		width: BUTTON,
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 4,
 	},
-	fill: { position: "absolute", top: 0, bottom: 0, width: 1000 },
-	actionText: { fontSize: 13, fontWeight: "600", color: "white" },
+	labelText: { fontSize: 13, fontWeight: "600", color: "white" },
 	closer: { position: "absolute", inset: 0 },
 });

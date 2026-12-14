@@ -15,6 +15,9 @@ AppState.addEventListener("change", (state) => {
 	focusManager.setFocused(state === "active");
 });
 
+// Opened straight from a link (an NFC tag), a sheet still has the tabs under it.
+export const unstable_settings = { initialRouteName: "(tabs)" };
+
 export default function RootLayout() {
 	return (
 		// Swipes and other gestures only work inside this.
@@ -23,6 +26,60 @@ export default function RootLayout() {
 				<ThemeProvider value={navigationTheme}>
 					<Stack>
 						<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+						<Stack.Screen
+							name="t/[tagId]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: [0.5, 1],
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
+							name="aisle/[id]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: [0.6, 1],
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
+							name="location/[id]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: "fitToContents",
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
+							name="scan"
+							options={{ presentation: "fullScreenModal", headerShown: false }}
+						/>
+						<Stack.Screen
+							name="barcode/[code]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: [0.6, 1],
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
+							name="add"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: "fitToContents",
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
 						<Stack.Screen
 							name="entry/[id]"
 							options={{
