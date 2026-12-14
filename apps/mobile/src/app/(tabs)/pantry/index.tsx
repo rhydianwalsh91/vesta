@@ -281,7 +281,7 @@ function Row({
 	icon: string;
 	where?: string;
 }) {
-	const { shop, undo, del, remove } = useItemActions(item);
+	const { shop, undo, undoShop, del, remove } = useItemActions(item);
 	// "Added" shows under the row for a few seconds, with Undo.
 	useEffect(() => {
 		if (!shop.isSuccess) return;
@@ -356,7 +356,7 @@ function Row({
 							? "Added to the shopping list"
 							: `${shop.data.entry.qty} on the shopping list`}
 					</Text>
-					<Pressable disabled={undo.isPending} onPress={() => undo.mutate()}>
+					<Pressable disabled={undo.isPending} onPress={undoShop}>
 						<Text style={styles.undo}>Undo</Text>
 					</Pressable>
 				</View>

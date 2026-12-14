@@ -75,7 +75,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 	const queryClient = useQueryClient();
 	const { aisles, iconOf, nameOf } = useAisles();
 	const { data: locations = [] } = useQuery(locationsQuery);
-	const { shop, undo, del, remove } = useItemActions(item);
+	const { shop, undo, undoShop, del, remove } = useItemActions(item);
 	// Every change goes through this; each call hands it the request to send.
 	const change = useMutation({
 		mutationFn: async (
@@ -212,7 +212,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						icon="arrow.uturn.backward"
 						label="Undo"
 						disabled={undo.isPending}
-						onPress={() => undo.mutate()}
+						onPress={undoShop}
 					/>
 				) : (
 					<Button

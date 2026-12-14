@@ -3,6 +3,7 @@ import type { PantryEntry } from "@vesta/shared";
 import { Alert } from "react-native";
 import { client } from "./api";
 import { pantryQuery, shoppingQuery } from "./queries";
+import { useUndoAdd } from "./useUndoAdd";
 
 // What a pantry item's swipes, menu and sheet can do: add it to the list (with
 // Undo), and delete it (after asking).
@@ -21,27 +22,10 @@ export function useItemActions(item: PantryEntry) {
 		onSuccess: () => refresh(shoppingQuery),
 	});
 
-	// Takes the add back off: removes a new entry, or puts the quantity back.
-	// ponytail: sets qty absolutely, so someone else's add in between is lost.
-	const undo = useMutation({
-		mutationFn: async () => {
-			const added = shop.data;
-			if (!added) return;
-			const param = { entryId: added.entry.id };
-			const res =
-				added.result === "added"
-					? await client.api.shopping.entries[":entryId"].$delete({ param })
-					: await client.api.shopping.entries[":entryId"].$patch({
-							param,
-							json: { qty: added.entry.qty - 1 },
-						});
-			if (!res.ok) throw new Error(`Undo failed: ${res.status}`);
-		},
-		onSuccess: () => {
-			shop.reset();
-			return refresh(shoppingQuery);
-		},
-	});
+	const undo = useUndoAdd();
+	// Undo the last Add to list; then it's ready to add again.
+	const undoShop = () =>
+		shop.data && undo.mutate(shop.data, { onSuccess: () => shop.reset() });
 
 	const del = useMutation({
 		mutationFn: async () => {
@@ -68,5 +52,5 @@ export function useItemActions(item: PantryEntry) {
 			],
 		);
 
-	return { shop, undo, del, remove };
+	return { shop, undo, undoShop, del, remove };
 }
