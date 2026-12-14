@@ -18,11 +18,10 @@ import type { PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color, Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { Storage } from "expo-sqlite/kv-store";
-import { type SFSymbol, SymbolView } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
-	type ColorValue,
 	Pressable,
 	ScrollView,
 	SectionList,
@@ -37,6 +36,7 @@ import Swipeable, {
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SearchBarCommands } from "react-native-screens";
 import { AisleIcon } from "../../../AisleIcon";
+import { Action, rowStyles, Separator } from "../../../ListParts";
 import { pantryQuery } from "../../../queries";
 import { accent, card, onAccent } from "../../../theme";
 import { useAisles } from "../../../useAisles";
@@ -169,7 +169,7 @@ export default function PantryScreen() {
 				onTouchStart={() =>
 					query ? search.current?.blur() : search.current?.cancelSearch()
 				}
-				contentContainerStyle={styles.list}
+				contentContainerStyle={rowStyles.list}
 				sections={sectionsOf(
 					shown.sort(SORTS[sort].compare),
 					grouping === "aisle" ? byAisle : byLocation,
@@ -228,7 +228,7 @@ export default function PantryScreen() {
 					</ScrollView>
 				}
 				renderSectionHeader={({ section }) => (
-					<Text style={styles.header}>{section.title}</Text>
+					<Text style={rowStyles.header}>{section.title}</Text>
 				)}
 				renderItem={({ item, index, section }) => (
 					<Row
@@ -242,9 +242,9 @@ export default function PantryScreen() {
 				ItemSeparatorComponent={Separator}
 				ListEmptyComponent={
 					isPending ? (
-						<ActivityIndicator style={styles.empty} />
+						<ActivityIndicator style={rowStyles.empty} />
 					) : (
-						<Text style={styles.empty}>
+						<Text style={rowStyles.empty}>
 							{isError
 								? "Couldn't load the pantry."
 								: items.length === 0
@@ -284,9 +284,9 @@ function Row({
 		<Swipeable
 			ref={swipe}
 			containerStyle={[
-				styles.swipe,
-				first && styles.first,
-				last && styles.last,
+				rowStyles.swipe,
+				first && rowStyles.first,
+				last && rowStyles.last,
 			]}
 			// The row covers the actions until it's swiped.
 			childrenContainerStyle={{ backgroundColor: card }}
@@ -315,17 +315,17 @@ function Row({
 			    be plain (Link merges it), so the pressed grey is a child instead. */}
 			<Link href={{ pathname: "/item/[id]", params: { id: item.id } }} asChild>
 				<Link.Trigger>
-					<RowPressable style={styles.row}>
+					<RowPressable style={rowStyles.row}>
 						{({ pressed }) => (
 							<>
-								{pressed && <View style={styles.rowPressed} />}
+								{pressed && <View style={rowStyles.rowPressed} />}
 								<AisleIcon icon={icon} />
-								<View style={styles.text}>
-									<Text style={styles.name} numberOfLines={1}>
+								<View style={rowStyles.text}>
+									<Text style={rowStyles.name} numberOfLines={1}>
 										{item.name}
 									</Text>
 									{where && (
-										<Text style={styles.where} numberOfLines={1}>
+										<Text style={rowStyles.where} numberOfLines={1}>
 											{where}
 										</Text>
 									)}
@@ -353,8 +353,8 @@ function Row({
 				</Link.Menu>
 			</Link>
 			{shop.data && (
-				<View style={styles.status}>
-					<Text style={styles.statusText}>
+				<View style={rowStyles.status}>
+					<Text style={rowStyles.statusText}>
 						{shop.data.result === "added"
 							? "Added to the shopping list"
 							: `${shop.data.entry.qty} on the shopping list`}
@@ -365,29 +365,11 @@ function Row({
 				</View>
 			)}
 			{(shop.isError || undo.isError || del.isError) && (
-				<Text style={[styles.status, styles.error]}>
+				<Text style={[rowStyles.status, rowStyles.error]}>
 					Couldn't do that. Try again.
 				</Text>
 			)}
 		</Swipeable>
-	);
-}
-
-// What a swipe reveals behind the row.
-function Action({
-	icon,
-	label,
-	color,
-}: {
-	icon: SFSymbol;
-	label: string;
-	color: ColorValue;
-}) {
-	return (
-		<View style={[styles.action, { backgroundColor: color }]}>
-			<SymbolView name={icon} tintColor="white" size={22} />
-			<Text style={styles.actionText}>{label}</Text>
-		</View>
 	);
 }
 
@@ -418,17 +400,7 @@ function Chip({
 	);
 }
 
-// A hairline between rows, starting after the icon like iOS's own lists.
-function Separator() {
-	return (
-		<View style={styles.separator}>
-			<View style={styles.line} />
-		</View>
-	);
-}
-
 const styles = StyleSheet.create({
-	list: { paddingBottom: 32 },
 	chips: { gap: 8, alignItems: "center", paddingHorizontal: 16, paddingTop: 8 },
 	chip: {
 		paddingHorizontal: 14,
@@ -440,69 +412,7 @@ const styles = StyleSheet.create({
 	chipText: { fontSize: 15, fontWeight: "500", color: Color.ios.label },
 	chipTextOn: { color: onAccent },
 	pressed: { opacity: 0.6 },
-	header: {
-		marginHorizontal: 32,
-		marginTop: 24,
-		marginBottom: 8,
-		fontSize: 13,
-		textTransform: "uppercase",
-		color: Color.ios.secondaryLabel,
-	},
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 12,
-		minHeight: 52,
-		paddingHorizontal: 16,
-		paddingVertical: 10,
-	},
-	rowPressed: {
-		position: "absolute",
-		inset: 0,
-		backgroundColor: Color.ios.systemFill,
-	},
-	// The card a row sits on; it clips the swipe actions to the card's corners.
-	swipe: { marginHorizontal: 16, overflow: "hidden", backgroundColor: card },
-	action: {
-		width: 96,
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 4,
-	},
-	actionText: { fontSize: 13, fontWeight: "600", color: "white" },
-	status: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingBottom: 10,
-		paddingLeft: 60,
-	},
-	statusText: { fontSize: 13, color: Color.ios.secondaryLabel },
 	undo: { fontSize: 13, fontWeight: "600", color: accent },
-	error: { fontSize: 13, color: Color.ios.systemRed },
-	first: {
-		borderTopLeftRadius: 16,
-		borderTopRightRadius: 16,
-		borderCurve: "continuous",
-	},
-	last: {
-		borderBottomLeftRadius: 16,
-		borderBottomRightRadius: 16,
-		borderCurve: "continuous",
-	},
-	text: { flex: 1 },
-	name: { fontSize: 17, color: Color.ios.label },
-	where: { fontSize: 13, color: Color.ios.secondaryLabel },
 	low: { fontSize: 15, fontWeight: "600", color: Color.ios.systemOrange },
 	out: { fontSize: 15, fontWeight: "600", color: Color.ios.systemRed },
-	separator: { marginHorizontal: 16, paddingLeft: 60, backgroundColor: card },
-	line: {
-		height: StyleSheet.hairlineWidth,
-		backgroundColor: Color.ios.separator,
-	},
-	empty: {
-		marginTop: 48,
-		textAlign: "center",
-		color: Color.ios.secondaryLabel,
-	},
 });
