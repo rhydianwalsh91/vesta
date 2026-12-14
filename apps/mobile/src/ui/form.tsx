@@ -1,8 +1,19 @@
-import { Host, Picker, Text as SwiftUIText } from "@expo/ui/swift-ui";
-import { pickerStyle, tag, tint } from "@expo/ui/swift-ui/modifiers";
+import {
+	Host,
+	HStack,
+	Picker,
+	Spacer,
+	Text as SwiftUIText,
+} from "@expo/ui/swift-ui";
+import {
+	ignoreSafeArea,
+	pickerStyle,
+	tag,
+	tint,
+} from "@expo/ui/swift-ui/modifiers";
 import { Color } from "expo-router";
 import { Children, Fragment, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { accent } from "../theme";
 import { Surface } from "./Surface";
 
@@ -28,7 +39,9 @@ export function FormRow({ children }: { children: ReactNode }) {
 }
 
 // A label, and its value on the right in green: tap it for iOS's menu of
-// options. options: [value, what it says].
+// options. options: [value, what it says]. The whole row is SwiftUI at a fixed
+// size: a Host that measures itself can lay out late in a sheet, and the menu
+// then sits at the top of the row.
 export function MenuRow<T extends string>({
 	label,
 	value,
@@ -41,15 +54,15 @@ export function MenuRow<T extends string>({
 	onChange: (value: T) => void;
 }) {
 	return (
-		<FormRow>
-			<Text style={styles.label}>{label}</Text>
-			{/* Fixed height, so the menu is centred in the row from the first frame;
-			    SwiftUI only decides the width. */}
-			<Host
-				matchContents={{ horizontal: true }}
-				alignment="trailing"
-				style={styles.menu}
-			>
+		// centre: Host puts smaller content in its top corner otherwise.
+		<Host style={styles.menuRow} alignment="center">
+			{/* SwiftUI moves its views out of the keyboard's way by itself. Opening
+			    the Add sheet brings the keyboard up as the sheet slides in, which
+			    squashed this row into its top half. React Native already places
+			    the sheet above the keyboard, so SwiftUI needn't. */}
+			<HStack modifiers={[ignoreSafeArea({ regions: "keyboard" })]}>
+				<SwiftUIText>{label}</SwiftUIText>
+				<Spacer />
 				<Picker
 					selection={value}
 					onSelectionChange={onChange}
@@ -61,8 +74,8 @@ export function MenuRow<T extends string>({
 						</SwiftUIText>
 					))}
 				</Picker>
-			</Host>
-		</FormRow>
+			</HStack>
+		</Host>
 	);
 }
 
@@ -74,8 +87,7 @@ const styles = StyleSheet.create({
 		minHeight: 48,
 		paddingRight: 8,
 	},
-	label: { flex: 1, fontSize: 17, color: Color.ios.label },
-	menu: { height: 44 },
+	menuRow: { height: 48, marginRight: 8 },
 	line: {
 		height: StyleSheet.hairlineWidth,
 		backgroundColor: Color.ios.separator,
