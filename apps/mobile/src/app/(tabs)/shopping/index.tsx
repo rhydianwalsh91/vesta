@@ -3,7 +3,6 @@ import type { ListEntry, PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color, Link, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useRef } from "react";
 import {
 	ActivityIndicator,
 	Alert,
@@ -15,15 +14,10 @@ import {
 	Text,
 	View,
 } from "react-native";
-import Swipeable, {
-	type SwipeableMethods,
-	SwipeDirection,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
-import { AisleIcon } from "../../../AisleIcon";
 import { client } from "../../../api";
-import { Action, rowStyles, Separator, TapRow } from "../../../ListParts";
 import { pantryQuery, shoppingQuery } from "../../../queries";
-import { accent, card } from "../../../theme";
+import { accent } from "../../../theme";
+import { AisleIcon, rowStyles, Separator, SwipeRow, TapRow } from "../../../ui";
 import { useAisles } from "../../../useAisles";
 import { useEntryActions } from "../../../useEntryActions";
 
@@ -188,49 +182,33 @@ function EntryRow({
 	last: boolean;
 }) {
 	const { change, patch, remove, restock } = useEntryActions(entry);
-	const swipe = useRef<SwipeableMethods>(null);
 	// The quantity only shows when it's over 1, or has a unit.
 	const amount = entry.unit
 		? `${entry.qty} ${entry.unit}`
 		: entry.qty > 1 && `×${entry.qty}`;
 
 	return (
-		<Swipeable
-			ref={swipe}
-			containerStyle={[
-				rowStyles.swipe,
-				first && rowStyles.first,
-				last && rowStyles.last,
-			]}
-			childrenContainerStyle={{ backgroundColor: card }}
-			leftThreshold={72}
-			rightThreshold={72}
+		<SwipeRow
+			first={first}
+			last={last}
 			// Restocked is for things kept in the pantry. One-offs get Add to
 			// pantry here once the Add sheet exists (Phase 4).
-			renderLeftActions={
-				kept
-					? () => (
-							<Action
-								icon="arrow.uturn.backward.circle"
-								label="Restocked"
-								color={accent}
-							/>
-						)
-					: undefined
-			}
-			renderRightActions={() => (
-				<Action icon="trash.fill" label="Remove" color={Color.ios.systemRed} />
-			)}
-			// Swiping far enough does it: the row leaves the list.
-			onSwipeableOpen={(direction) => {
-				swipe.current?.close();
-				if (direction === SwipeDirection.RIGHT) {
-					Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-					restock();
-				} else {
-					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-					remove();
+			left={
+				kept && {
+					icon: "arrow.uturn.backward.circle",
+					label: "Restocked",
+					color: accent,
+					onPress: () => {
+						Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+						restock();
+					},
 				}
+			}
+			right={{
+				icon: "trash.fill",
+				label: "Remove",
+				color: Color.ios.systemRed,
+				onPress: remove,
 			}}
 		>
 			{/* Long press: iOS's menu. Its Link hands its tap to a plain View, which
@@ -299,7 +277,7 @@ function EntryRow({
 					Couldn't save that. Try again.
 				</Text>
 			)}
-		</Swipeable>
+		</SwipeRow>
 	);
 }
 

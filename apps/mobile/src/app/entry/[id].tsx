@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { ListEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color, router, useLocalSearchParams } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { AisleIcon } from "../../AisleIcon";
+import { StyleSheet, Text, View } from "react-native";
 import { pantryQuery, shoppingQuery } from "../../queries";
-import { accent, card, onAccent } from "../../theme";
+import { accent, card } from "../../theme";
+import { AisleIcon, Button } from "../../ui";
 import { useAisles } from "../../useAisles";
 import { useEntryActions } from "../../useEntryActions";
 
@@ -99,40 +99,6 @@ function EntryDetails({ entry }: { entry: ListEntry }) {
 	);
 }
 
-function Button({
-	label,
-	primary,
-	destructive,
-	onPress,
-}: {
-	label: string;
-	primary?: boolean;
-	destructive?: boolean;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			accessibilityRole="button"
-			onPress={onPress}
-			style={({ pressed }) => [
-				styles.button,
-				primary && styles.primary,
-				pressed && styles.pressed,
-			]}
-		>
-			<Text
-				style={[
-					styles.buttonText,
-					primary && styles.primaryText,
-					destructive && styles.destructive,
-				]}
-			>
-				{label}
-			</Text>
-		</Pressable>
-	);
-}
-
 const styles = StyleSheet.create({
 	sheet: { padding: 20, paddingTop: 28, gap: 16 },
 	title: { flexDirection: "row", alignItems: "center", gap: 14 },
@@ -157,19 +123,6 @@ const styles = StyleSheet.create({
 		height: StyleSheet.hairlineWidth,
 		backgroundColor: Color.ios.separator,
 	},
-	button: {
-		alignItems: "center",
-		justifyContent: "center",
-		minHeight: 50,
-		borderRadius: 16,
-		borderCurve: "continuous",
-		backgroundColor: card,
-	},
-	primary: { backgroundColor: accent },
-	buttonText: { fontSize: 17, fontWeight: "600", color: accent },
-	primaryText: { color: onAccent },
-	destructive: { color: Color.ios.systemRed },
-	pressed: { opacity: 0.6 },
 	error: { marginLeft: 4, fontSize: 15, color: Color.ios.systemRed },
 	gone: { marginTop: 48, textAlign: "center", color: Color.ios.secondaryLabel },
 });

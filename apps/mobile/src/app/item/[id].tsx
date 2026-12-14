@@ -12,21 +12,19 @@ import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { Color, router, useLocalSearchParams } from "expo-router";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
 	ActionSheetIOS,
 	ActivityIndicator,
 	Alert,
-	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
 	View,
 } from "react-native";
-import { AisleIcon } from "../../AisleIcon";
 import { client } from "../../api";
 import { locationsQuery, pantryQuery, shoppingQuery } from "../../queries";
-import { accent, card, onAccent } from "../../theme";
+import { accent, card } from "../../theme";
+import { AisleIcon, Button } from "../../ui";
 import { useAisles } from "../../useAisles";
 import { useItemActions } from "../../useItemActions";
 
@@ -211,14 +209,14 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 			    Straight after adding, the tile becomes Undo. */}
 			<View style={styles.tiles}>
 				{shop.data ? (
-					<Tile
+					<Button
 						icon="arrow.uturn.backward"
 						label="Undo"
 						disabled={undo.isPending}
 						onPress={() => undo.mutate()}
 					/>
 				) : (
-					<Tile
+					<Button
 						icon="cart.badge.plus"
 						label="Add to list"
 						primary
@@ -231,13 +229,13 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						}}
 					/>
 				)}
-				<Tile
+				<Button
 					icon="camera"
 					label="Photo"
 					disabled={change.isPending}
 					onPress={pickPhoto}
 				/>
-				<Tile
+				<Button
 					icon="tag"
 					label="Tag"
 					disabled={addTag.isPending}
@@ -368,54 +366,12 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				})}
 			</Text>
 			{/* Closes the sheet once you've said yes; the pantry reloads without it. */}
-			<Pressable
+			<Button
+				label="Delete item"
+				destructive
 				onPress={() => remove(() => router.back())}
-				style={({ pressed }) => [
-					styles.card,
-					styles.deleteRow,
-					pressed && styles.pressed,
-				]}
-			>
-				<Text style={styles.delete}>Delete item</Text>
-			</Pressable>
-		</ScrollView>
-	);
-}
-
-// A big square button for the sheet's main actions.
-function Tile({
-	icon,
-	label,
-	primary,
-	disabled,
-	onPress,
-}: {
-	icon: SFSymbol;
-	label: string;
-	primary?: boolean;
-	disabled?: boolean;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			accessibilityRole="button"
-			disabled={disabled}
-			onPress={onPress}
-			style={({ pressed }) => [
-				styles.tile,
-				primary && styles.tilePrimary,
-				(pressed || disabled) && styles.pressed,
-			]}
-		>
-			<SymbolView
-				name={icon}
-				tintColor={primary ? onAccent : accent}
-				size={24}
 			/>
-			<Text style={[styles.tileText, primary && styles.tileTextPrimary]}>
-				{label}
-			</Text>
-		</Pressable>
+		</ScrollView>
 	);
 }
 
@@ -452,19 +408,6 @@ const styles = StyleSheet.create({
 	footnote: { marginLeft: 4, fontSize: 13, color: Color.ios.secondaryLabel },
 	error: { marginLeft: 4, fontSize: 15, color: Color.ios.systemRed },
 	tiles: { flexDirection: "row", gap: 12 },
-	tile: {
-		flex: 1,
-		alignItems: "center",
-		gap: 6,
-		paddingVertical: 14,
-		borderRadius: 16,
-		borderCurve: "continuous",
-		backgroundColor: card,
-	},
-	tilePrimary: { backgroundColor: accent },
-	tileText: { fontSize: 15, fontWeight: "600", color: accent },
-	tileTextPrimary: { color: onAccent },
-	pressed: { opacity: 0.6 },
 	tagCard: {
 		gap: 8,
 		padding: 16,
@@ -479,7 +422,5 @@ const styles = StyleSheet.create({
 		borderRadius: 16,
 		borderCurve: "continuous",
 	},
-	deleteRow: { minHeight: 48, justifyContent: "center" },
-	delete: { fontSize: 17, color: Color.ios.systemRed },
 	gone: { marginTop: 48, textAlign: "center", color: Color.ios.secondaryLabel },
 });

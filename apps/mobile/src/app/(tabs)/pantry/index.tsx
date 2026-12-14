@@ -29,15 +29,10 @@ import {
 	Text,
 	View,
 } from "react-native";
-import Swipeable, {
-	type SwipeableMethods,
-	SwipeDirection,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SearchBarCommands } from "react-native-screens";
-import { AisleIcon } from "../../../AisleIcon";
-import { Action, rowStyles, Separator, TapRow } from "../../../ListParts";
 import { pantryQuery } from "../../../queries";
 import { accent, card, onAccent } from "../../../theme";
+import { AisleIcon, rowStyles, Separator, SwipeRow, TapRow } from "../../../ui";
 import { useAisles } from "../../../useAisles";
 import { useItemActions } from "../../../useItemActions";
 
@@ -271,7 +266,6 @@ function Row({
 	last: boolean;
 }) {
 	const { shop, undo, del, remove } = useItemActions(item);
-	const swipe = useRef<SwipeableMethods>(null);
 	// "Added" shows under the row for a few seconds, with Undo.
 	useEffect(() => {
 		if (!shop.isSuccess) return;
@@ -280,34 +274,23 @@ function Row({
 	}, [shop.isSuccess, shop.reset]);
 
 	return (
-		<Swipeable
-			ref={swipe}
-			containerStyle={[
-				rowStyles.swipe,
-				first && rowStyles.first,
-				last && rowStyles.last,
-			]}
-			// The row covers the actions until it's swiped.
-			childrenContainerStyle={{ backgroundColor: card }}
-			// How far to drag before letting go does it (the actions are 96 wide).
-			leftThreshold={72}
-			rightThreshold={72}
-			renderLeftActions={() => (
-				<Action icon="cart.badge.plus" label="Add to list" color={accent} />
-			)}
-			renderRightActions={() => (
-				<Action icon="trash.fill" label="Delete" color={Color.ios.systemRed} />
-			)}
-			// Swiping far enough does the action, then the row slides back.
-			onSwipeableOpen={(direction) => {
-				swipe.current?.close();
-				if (direction === SwipeDirection.RIGHT) {
+		<SwipeRow
+			first={first}
+			last={last}
+			left={{
+				icon: "cart.badge.plus",
+				label: "Add to list",
+				color: accent,
+				onPress: () => {
 					Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 					shop.mutate();
-				} else {
-					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-					remove();
-				}
+				},
+			}}
+			right={{
+				icon: "trash.fill",
+				label: "Delete",
+				color: Color.ios.systemRed,
+				onPress: () => remove(),
 			}}
 		>
 			{/* The Link only gives the long-press menu: it hands its tap to a plain
@@ -369,7 +352,7 @@ function Row({
 					Couldn't do that. Try again.
 				</Text>
 			)}
-		</Swipeable>
+		</SwipeRow>
 	);
 }
 
