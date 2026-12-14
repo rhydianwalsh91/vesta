@@ -9,7 +9,7 @@ import {
 	View,
 } from "react-native";
 import { pantryQuery, shoppingQuery } from "../../../queries";
-import { accent } from "../../../theme";
+import { accent, card } from "../../../theme";
 
 export default function HomeScreen() {
 	const shopping = useQuery(shoppingQuery);
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
 		borderRadius: 16,
 		// iOS's smoother rounded corners, the shape app icons use.
 		borderCurve: "continuous",
-		backgroundColor: Color.ios.secondarySystemGroupedBackground,
+		backgroundColor: card,
 	},
 	tileTop: {
 		flexDirection: "row",

@@ -21,3 +21,21 @@ export const shoppingQuery = queryOptions({
 		return res.json();
 	},
 });
+
+export const aislesQuery = queryOptions({
+	queryKey: ["aisles"],
+	queryFn: async () => {
+		const res = await client.api.aisles.$get();
+		if (!res.ok) throw new Error(`GET /api/aisles failed: ${res.status}`);
+		return res.json();
+	},
+});
+
+export const locationsQuery = queryOptions({
+	queryKey: ["locations"],
+	queryFn: async () => {
+		const res = await client.api.locations.$get();
+		if (!res.ok) throw new Error(`GET /api/locations failed: ${res.status}`);
+		return res.json();
+	},
+});
