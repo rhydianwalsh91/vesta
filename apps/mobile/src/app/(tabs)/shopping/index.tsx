@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ListEntry, PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
-import { Color } from "expo-router";
+import { Color, Link, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useRef } from "react";
 import {
@@ -156,35 +156,67 @@ function EntryRow({
 				}
 			}}
 		>
-			<TapRow
-				role="checkbox"
-				state={{ checked: entry.checked }}
-				onTap={() => {
-					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-					patch({ checked: !entry.checked });
-				}}
+			{/* Long press: iOS's menu. Its Link hands its tap to a plain View, which
+			    never fires one, so a tap still ticks. */}
+			<Link
+				href={{ pathname: "/entry/[id]", params: { id: entry.id } }}
+				asChild
 			>
-				<SymbolView
-					name={entry.checked ? "checkmark.circle.fill" : "circle"}
-					tintColor={entry.checked ? accent : Color.ios.tertiaryLabel}
-					size={24}
-				/>
-				<AisleIcon icon={icon} />
-				<View style={rowStyles.text}>
-					<Text
-						style={[rowStyles.name, entry.checked && rowStyles.ticked]}
-						numberOfLines={1}
+				<Link.Trigger>
+					<View>
+						<TapRow
+							role="checkbox"
+							state={{ checked: entry.checked }}
+							onTap={() => {
+								Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+								patch({ checked: !entry.checked });
+							}}
+						>
+							<SymbolView
+								name={entry.checked ? "checkmark.circle.fill" : "circle"}
+								tintColor={entry.checked ? accent : Color.ios.tertiaryLabel}
+								size={24}
+							/>
+							<AisleIcon icon={icon} />
+							<View style={rowStyles.text}>
+								<Text
+									style={[rowStyles.name, entry.checked && rowStyles.ticked]}
+									numberOfLines={1}
+								>
+									{entry.name}
+								</Text>
+								{kept && (
+									<Text style={rowStyles.where} numberOfLines={1}>
+										Pantry{kept.locationName && ` · ${kept.locationName}`}
+									</Text>
+								)}
+							</View>
+							{amount && <Text style={rowStyles.where}>{amount}</Text>}
+						</TapRow>
+					</View>
+				</Link.Trigger>
+				<Link.Menu>
+					<Link.MenuAction
+						icon="slider.horizontal.3"
+						onPress={() =>
+							router.push({ pathname: "/entry/[id]", params: { id: entry.id } })
+						}
 					>
-						{entry.name}
-					</Text>
-					{kept && (
-						<Text style={rowStyles.where} numberOfLines={1}>
-							Pantry{kept.locationName && ` · ${kept.locationName}`}
-						</Text>
-					)}
-				</View>
-				{amount && <Text style={rowStyles.where}>{amount}</Text>}
-			</TapRow>
+						Edit
+					</Link.MenuAction>
+					{kept ? (
+						<Link.MenuAction
+							icon="arrow.uturn.backward.circle"
+							onPress={restock}
+						>
+							Restocked
+						</Link.MenuAction>
+					) : null}
+					<Link.MenuAction icon="trash" destructive onPress={remove}>
+						Remove
+					</Link.MenuAction>
+				</Link.Menu>
+			</Link>
 			{change.isError && (
 				<Text style={[rowStyles.status, rowStyles.error]}>
 					Couldn't save that. Try again.

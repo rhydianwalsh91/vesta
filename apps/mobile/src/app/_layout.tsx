@@ -24,6 +24,17 @@ export default function RootLayout() {
 					<Stack>
 						<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 						<Stack.Screen
+							name="entry/[id]"
+							options={{
+								// Just as tall as what's in it.
+								presentation: "formSheet",
+								sheetAllowedDetents: "fitToContents",
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: page },
+							}}
+						/>
+						<Stack.Screen
 							name="item/[id]"
 							options={{
 								// iOS's own sheet: opens at half height, drag up for full.
