@@ -29,14 +29,13 @@ import {
 	Text,
 	View,
 } from "react-native";
-import { Pressable as RowPressable } from "react-native-gesture-handler";
 import Swipeable, {
 	type SwipeableMethods,
 	SwipeDirection,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SearchBarCommands } from "react-native-screens";
 import { AisleIcon } from "../../../AisleIcon";
-import { Action, rowStyles, Separator } from "../../../ListParts";
+import { Action, rowStyles, Separator, TapRow } from "../../../ListParts";
 import { pantryQuery } from "../../../queries";
 import { accent, card, onAccent } from "../../../theme";
 import { useAisles } from "../../../useAisles";
@@ -311,36 +310,37 @@ function Row({
 				}
 			}}
 		>
-			{/* Gesture Handler's Pressable, so a swipe cancels the tap. Its style must
-			    be plain (Link merges it), so the pressed grey is a child instead. */}
+			{/* The Link only gives the long-press menu: it hands its tap to a plain
+			    View, which never fires one. TapRow opens the item instead. */}
 			<Link href={{ pathname: "/item/[id]", params: { id: item.id } }} asChild>
 				<Link.Trigger>
-					<RowPressable style={rowStyles.row}>
-						{({ pressed }) => (
-							<>
-								{pressed && <View style={rowStyles.rowPressed} />}
-								<AisleIcon icon={icon} />
-								<View style={rowStyles.text}>
-									<Text style={rowStyles.name} numberOfLines={1}>
-										{item.name}
+					<View>
+						<TapRow
+							onTap={() =>
+								router.push({ pathname: "/item/[id]", params: { id: item.id } })
+							}
+						>
+							<AisleIcon icon={icon} />
+							<View style={rowStyles.text}>
+								<Text style={rowStyles.name} numberOfLines={1}>
+									{item.name}
+								</Text>
+								{where && (
+									<Text style={rowStyles.where} numberOfLines={1}>
+										{where}
 									</Text>
-									{where && (
-										<Text style={rowStyles.where} numberOfLines={1}>
-											{where}
-										</Text>
-									)}
-								</View>
-								{item.status === "low" && <Text style={styles.low}>Low</Text>}
-								{item.status === "out" && <Text style={styles.out}>Out</Text>}
-								<SymbolView
-									name="chevron.right"
-									tintColor={Color.ios.tertiaryLabel}
-									size={14}
-									weight="semibold"
-								/>
-							</>
-						)}
-					</RowPressable>
+								)}
+							</View>
+							{item.status === "low" && <Text style={styles.low}>Low</Text>}
+							{item.status === "out" && <Text style={styles.out}>Out</Text>}
+							<SymbolView
+								name="chevron.right"
+								tintColor={Color.ios.tertiaryLabel}
+								size={14}
+								weight="semibold"
+							/>
+						</TapRow>
+					</View>
 				</Link.Trigger>
 				{/* iOS's long-press menu, with the same actions as the swipes. */}
 				<Link.Menu>

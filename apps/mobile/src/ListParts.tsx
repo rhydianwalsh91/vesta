@@ -1,10 +1,58 @@
 import { Color } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";
-import { type ColorValue, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import {
+	type AccessibilityRole,
+	type AccessibilityState,
+	type ColorValue,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { card } from "./theme";
 
 // What the pantry and shopping lists share: rows on rounded cards, in
 // sections, iOS Settings style.
+
+// A row you tap. It's a tap gesture, not a Pressable: a tap fails as soon as
+// the finger moves, so a swipe on the row can never also count as a tap.
+export function TapRow({
+	onTap,
+	role,
+	state,
+	children,
+}: {
+	onTap: () => void;
+	role?: AccessibilityRole;
+	state?: AccessibilityState;
+	children: ReactNode;
+}) {
+	const [pressed, setPressed] = useState(false);
+	const tap = useTapGesture({
+		maxDistance: 10,
+		runOnJS: true,
+		onBegin: () => setPressed(true),
+		onFinalize: () => setPressed(false),
+		onActivate: onTap,
+	});
+	return (
+		<GestureDetector gesture={tap}>
+			<View
+				style={rowStyles.row}
+				accessible
+				accessibilityRole={role ?? "button"}
+				accessibilityState={state}
+				// VoiceOver's double tap.
+				accessibilityActions={[{ name: "activate" }]}
+				onAccessibilityAction={onTap}
+			>
+				{pressed && <View style={rowStyles.rowPressed} />}
+				{children}
+			</View>
+		</GestureDetector>
+	);
+}
 
 // What a swipe reveals behind a row.
 export function Action({

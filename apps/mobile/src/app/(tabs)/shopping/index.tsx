@@ -3,6 +3,7 @@ import type { ListEntry, PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useRef } from "react";
 import {
 	ActivityIndicator,
 	RefreshControl,
@@ -10,11 +11,14 @@ import {
 	Text,
 	View,
 } from "react-native";
-import { Pressable as RowPressable } from "react-native-gesture-handler";
+import Swipeable, {
+	type SwipeableMethods,
+	SwipeDirection,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AisleIcon } from "../../../AisleIcon";
-import { rowStyles, Separator } from "../../../ListParts";
+import { Action, rowStyles, Separator, TapRow } from "../../../ListParts";
 import { pantryQuery, shoppingQuery } from "../../../queries";
-import { accent } from "../../../theme";
+import { accent, card } from "../../../theme";
 import { useAisles } from "../../../useAisles";
 import { useEntryActions } from "../../../useEntryActions";
 
@@ -106,60 +110,86 @@ function EntryRow({
 	first: boolean;
 	last: boolean;
 }) {
-	const { change, patch } = useEntryActions(entry);
+	const { change, patch, remove, restock } = useEntryActions(entry);
+	const swipe = useRef<SwipeableMethods>(null);
 	// The quantity only shows when it's over 1, or has a unit.
 	const amount = entry.unit
 		? `${entry.qty} ${entry.unit}`
 		: entry.qty > 1 && `×${entry.qty}`;
 
 	return (
-		<View
-			style={[
+		<Swipeable
+			ref={swipe}
+			containerStyle={[
 				rowStyles.swipe,
 				first && rowStyles.first,
 				last && rowStyles.last,
 			]}
+			childrenContainerStyle={{ backgroundColor: card }}
+			leftThreshold={72}
+			rightThreshold={72}
+			// Restocked is for things kept in the pantry. One-offs get Add to
+			// pantry here once the Add sheet exists (Phase 4).
+			renderLeftActions={
+				kept
+					? () => (
+							<Action
+								icon="arrow.uturn.backward.circle"
+								label="Restocked"
+								color={accent}
+							/>
+						)
+					: undefined
+			}
+			renderRightActions={() => (
+				<Action icon="trash.fill" label="Remove" color={Color.ios.systemRed} />
+			)}
+			// Swiping far enough does it: the row leaves the list.
+			onSwipeableOpen={(direction) => {
+				swipe.current?.close();
+				if (direction === SwipeDirection.RIGHT) {
+					Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+					restock();
+				} else {
+					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+					remove();
+				}
+			}}
 		>
-			<RowPressable
-				accessibilityRole="checkbox"
-				accessibilityState={{ checked: entry.checked }}
-				style={rowStyles.row}
-				onPress={() => {
+			<TapRow
+				role="checkbox"
+				state={{ checked: entry.checked }}
+				onTap={() => {
 					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 					patch({ checked: !entry.checked });
 				}}
 			>
-				{({ pressed }) => (
-					<>
-						{pressed && <View style={rowStyles.rowPressed} />}
-						<SymbolView
-							name={entry.checked ? "checkmark.circle.fill" : "circle"}
-							tintColor={entry.checked ? accent : Color.ios.tertiaryLabel}
-							size={24}
-						/>
-						<AisleIcon icon={icon} />
-						<View style={rowStyles.text}>
-							<Text
-								style={[rowStyles.name, entry.checked && rowStyles.ticked]}
-								numberOfLines={1}
-							>
-								{entry.name}
-							</Text>
-							{kept && (
-								<Text style={rowStyles.where} numberOfLines={1}>
-									Pantry{kept.locationName && ` · ${kept.locationName}`}
-								</Text>
-							)}
-						</View>
-						{amount && <Text style={rowStyles.where}>{amount}</Text>}
-					</>
-				)}
-			</RowPressable>
+				<SymbolView
+					name={entry.checked ? "checkmark.circle.fill" : "circle"}
+					tintColor={entry.checked ? accent : Color.ios.tertiaryLabel}
+					size={24}
+				/>
+				<AisleIcon icon={icon} />
+				<View style={rowStyles.text}>
+					<Text
+						style={[rowStyles.name, entry.checked && rowStyles.ticked]}
+						numberOfLines={1}
+					>
+						{entry.name}
+					</Text>
+					{kept && (
+						<Text style={rowStyles.where} numberOfLines={1}>
+							Pantry{kept.locationName && ` · ${kept.locationName}`}
+						</Text>
+					)}
+				</View>
+				{amount && <Text style={rowStyles.where}>{amount}</Text>}
+			</TapRow>
 			{change.isError && (
 				<Text style={[rowStyles.status, rowStyles.error]}>
 					Couldn't save that. Try again.
 				</Text>
 			)}
-		</View>
+		</Swipeable>
 	);
 }
