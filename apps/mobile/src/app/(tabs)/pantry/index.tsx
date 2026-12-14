@@ -31,12 +31,12 @@ import {
 } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
 import { pantryQuery } from "../../../queries";
-import { accent, onAccent } from "../../../theme";
+import { accent } from "../../../theme";
 import {
 	AisleIcon,
+	Chip,
 	rowStyles,
 	Separator,
-	Surface,
 	SwipeRow,
 	TapRow,
 } from "../../../ui";
@@ -155,6 +155,14 @@ export default function PantryScreen() {
 
 	return (
 		<>
+			<Stack.Toolbar placement="right">
+				<Stack.Toolbar.Button
+					icon="plus"
+					onPress={() =>
+						router.push({ pathname: "/add", params: { target: "pantry" } })
+					}
+				/>
+			</Stack.Toolbar>
 			<Stack.SearchBar
 				ref={search}
 				placeholder="Search"
@@ -363,40 +371,8 @@ function Row({
 	);
 }
 
-function Chip({
-	label,
-	selected,
-	onPress,
-}: {
-	label: string;
-	selected: boolean;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			accessibilityRole="button"
-			accessibilityState={{ selected }}
-			onPress={onPress}
-			style={({ pressed }) => pressed && styles.pressed}
-		>
-			<Surface tint={selected ? accent : undefined} style={styles.chip}>
-				<Text style={[styles.chipText, selected && styles.chipTextOn]}>
-					{label}
-				</Text>
-			</Surface>
-		</Pressable>
-	);
-}
-
 const styles = StyleSheet.create({
 	chips: { gap: 8, alignItems: "center", paddingHorizontal: 16, paddingTop: 8 },
-	chip: {
-		paddingHorizontal: 14,
-		paddingVertical: 7,
-		borderRadius: 999,
-	},
-	chipText: { fontSize: 15, fontWeight: "500", color: Color.ios.label },
-	chipTextOn: { color: onAccent },
 	pressed: { opacity: 0.6 },
 	undo: { fontSize: 13, fontWeight: "600", color: accent },
 	low: { fontSize: 15, fontWeight: "600", color: Color.ios.systemOrange },

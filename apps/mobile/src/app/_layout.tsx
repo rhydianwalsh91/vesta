@@ -24,6 +24,16 @@ export default function RootLayout() {
 					<Stack>
 						<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 						<Stack.Screen
+							name="add"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: "fitToContents",
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
 							name="entry/[id]"
 							options={{
 								// Just as tall as what's in it.

@@ -1,8 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ListEntry } from "@vesta/shared";
+import { router } from "expo-router";
 import { LayoutAnimation } from "react-native";
 import { client } from "./api";
 import { pantryQuery, shoppingQuery } from "./queries";
+
+// For a one-off: opens Add on its Pantry tab with the name typed in, to pick
+// where it's kept. The new pantry item shares the entry's ingredient, so the
+// entry becomes a pantry thing as soon as it's added.
+export const addToPantry = (name: string) =>
+	router.push({ pathname: "/add", params: { target: "pantry", name } });
 
 // Every change to one list entry: tick, quantity, aisle, restock, remove. One
 // mutation, handed the request to send, so they share one error message.

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListEntry, PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
-import { Color, Link, router } from "expo-router";
+import { Color, Link, router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
 	ActivityIndicator,
@@ -19,7 +19,7 @@ import { pantryQuery, shoppingQuery } from "../../../queries";
 import { accent } from "../../../theme";
 import { AisleIcon, rowStyles, Separator, SwipeRow, TapRow } from "../../../ui";
 import { useAisles } from "../../../useAisles";
-import { useEntryActions } from "../../../useEntryActions";
+import { addToPantry, useEntryActions } from "../../../useEntryActions";
 
 // What's left to buy, in aisle sections, then everything ticked under Done.
 // Tapping a row ticks it, and it glides down to Done (and back up again).
@@ -45,58 +45,68 @@ export default function ShoppingScreen() {
 		sections.push({ key: "done", title: "Done", data: done });
 
 	return (
-		<SectionList
-			contentInsetAdjustmentBehavior="automatic"
-			contentContainerStyle={rowStyles.list}
-			sections={sections}
-			keyExtractor={(entry) => entry.id}
-			stickySectionHeadersEnabled={false}
-			// Pull down to see what someone else has added.
-			refreshControl={
-				<RefreshControl
-					refreshing={list.isRefetching}
-					onRefresh={() => {
-						list.refetch();
-					}}
+		<>
+			<Stack.Toolbar placement="right">
+				<Stack.Toolbar.Button
+					icon="plus"
+					onPress={() =>
+						router.push({ pathname: "/add", params: { target: "shopping" } })
+					}
 				/>
-			}
-			ListHeaderComponent={
-				entries.length > 0 && toBuy.length === 0 ? (
-					<Text style={rowStyles.empty}>
-						All done 🎉{"\n"}Restock what you bought, or clear the list.
-					</Text>
-				) : undefined
-			}
-			renderSectionHeader={({ section }) =>
-				section.key === "done" ? (
-					<DoneHeader count={section.data.length} />
-				) : (
-					<Text style={rowStyles.header}>{section.title}</Text>
-				)
-			}
-			renderItem={({ item: entry, index, section }) => (
-				<EntryRow
-					entry={entry}
-					icon={iconOf(entry.category)}
-					// What it restocks: the pantry item with the same ingredient.
-					// None means a one-off (chicken this week).
-					kept={items?.find((i) => i.ingredientId === entry.ingredientId)}
-					first={index === 0}
-					last={index === section.data.length - 1}
-				/>
-			)}
-			// After the tick and the icon.
-			ItemSeparatorComponent={() => <Separator inset={96} />}
-			ListEmptyComponent={
-				list.isPending ? (
-					<ActivityIndicator style={rowStyles.empty} />
-				) : (
-					<Text style={rowStyles.empty}>
-						{list.isError ? "Couldn't load the list." : "Nothing to buy."}
-					</Text>
-				)
-			}
-		/>
+			</Stack.Toolbar>
+			<SectionList
+				contentInsetAdjustmentBehavior="automatic"
+				contentContainerStyle={rowStyles.list}
+				sections={sections}
+				keyExtractor={(entry) => entry.id}
+				stickySectionHeadersEnabled={false}
+				// Pull down to see what someone else has added.
+				refreshControl={
+					<RefreshControl
+						refreshing={list.isRefetching}
+						onRefresh={() => {
+							list.refetch();
+						}}
+					/>
+				}
+				ListHeaderComponent={
+					entries.length > 0 && toBuy.length === 0 ? (
+						<Text style={rowStyles.empty}>
+							All done 🎉{"\n"}Restock what you bought, or clear the list.
+						</Text>
+					) : undefined
+				}
+				renderSectionHeader={({ section }) =>
+					section.key === "done" ? (
+						<DoneHeader count={section.data.length} />
+					) : (
+						<Text style={rowStyles.header}>{section.title}</Text>
+					)
+				}
+				renderItem={({ item: entry, index, section }) => (
+					<EntryRow
+						entry={entry}
+						icon={iconOf(entry.category)}
+						// What it restocks: the pantry item with the same ingredient.
+						// None means a one-off (chicken this week).
+						kept={items?.find((i) => i.ingredientId === entry.ingredientId)}
+						first={index === 0}
+						last={index === section.data.length - 1}
+					/>
+				)}
+				// After the tick and the icon.
+				ItemSeparatorComponent={() => <Separator inset={96} />}
+				ListEmptyComponent={
+					list.isPending ? (
+						<ActivityIndicator style={rowStyles.empty} />
+					) : (
+						<Text style={rowStyles.empty}>
+							{list.isError ? "Couldn't load the list." : "Nothing to buy."}
+						</Text>
+					)
+				}
+			/>
+		</>
 	);
 }
 
@@ -191,18 +201,26 @@ function EntryRow({
 		<SwipeRow
 			first={first}
 			last={last}
-			// Restocked is for things kept in the pantry. One-offs get Add to
-			// pantry here once the Add sheet exists (Phase 4).
+			// Restocked for things kept in the pantry; a one-off can start being kept.
 			left={
-				kept && {
-					icon: "arrow.uturn.backward.circle",
-					label: "Restocked",
-					color: accent,
-					onPress: () => {
-						Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-						restock();
-					},
-				}
+				kept
+					? {
+							icon: "arrow.uturn.backward.circle",
+							label: "Restocked",
+							color: accent,
+							onPress: () => {
+								Haptics.notificationAsync(
+									Haptics.NotificationFeedbackType.Success,
+								);
+								restock();
+							},
+						}
+					: {
+							icon: "archivebox",
+							label: "Add to pantry",
+							color: accent,
+							onPress: () => addToPantry(entry.name),
+						}
 			}
 			right={{
 				icon: "trash.fill",
@@ -266,7 +284,14 @@ function EntryRow({
 						>
 							Restocked
 						</Link.MenuAction>
-					) : null}
+					) : (
+						<Link.MenuAction
+							icon="archivebox"
+							onPress={() => addToPantry(entry.name)}
+						>
+							Add to pantry
+						</Link.MenuAction>
+					)}
 					<Link.MenuAction icon="trash" destructive onPress={remove}>
 						Remove
 					</Link.MenuAction>
