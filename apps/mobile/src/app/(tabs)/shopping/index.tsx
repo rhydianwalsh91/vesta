@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListEntry } from "@vesta/shared";
 import { Color, router, Stack } from "expo-router";
+import { useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
@@ -23,6 +24,7 @@ import { useAisles } from "../../../useAisles";
 // Tapping a row ticks it, and it glides down to Done (and back up again).
 export default function ShoppingScreen() {
 	const list = useQuery(shoppingQuery);
+	const [pulling, setPulling] = useState(false);
 	const { data: items } = useQuery(pantryQuery);
 	const { iconOf, nameOf } = useAisles();
 	const entries = list.data ?? [];
@@ -58,12 +60,16 @@ export default function ShoppingScreen() {
 				sections={asCards(sections)}
 				keyExtractor={(rows) => rows[0]?.id ?? ""}
 				stickySectionHeadersEnabled={false}
-				// Pull down to see what someone else has added.
+				// Pull down to see what someone else has added. Only a pull shows the
+				// spinner: each tick reloads the list too, and showing it then made
+				// iOS push the whole list down as if you'd pulled.
 				refreshControl={
 					<RefreshControl
-						refreshing={list.isRefetching}
-						onRefresh={() => {
-							list.refetch();
+						refreshing={pulling}
+						onRefresh={async () => {
+							setPulling(true);
+							await list.refetch();
+							setPulling(false);
 						}}
 					/>
 				}
