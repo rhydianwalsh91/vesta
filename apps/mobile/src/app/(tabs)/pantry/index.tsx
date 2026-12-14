@@ -18,11 +18,10 @@ import type { PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color, Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { Storage } from "expo-sqlite/kv-store";
-import { type SFSymbol, SymbolView } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
-	type ColorValue,
 	Pressable,
 	ScrollView,
 	SectionList,
@@ -30,15 +29,17 @@ import {
 	Text,
 	View,
 } from "react-native";
-import { Pressable as RowPressable } from "react-native-gesture-handler";
-import Swipeable, {
-	type SwipeableMethods,
-	SwipeDirection,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SearchBarCommands } from "react-native-screens";
-import { AisleIcon } from "../../../AisleIcon";
 import { pantryQuery } from "../../../queries";
-import { accent, card, onAccent } from "../../../theme";
+import { accent, onAccent } from "../../../theme";
+import {
+	AisleIcon,
+	rowStyles,
+	Separator,
+	Surface,
+	SwipeRow,
+	TapRow,
+} from "../../../ui";
 import { useAisles } from "../../../useAisles";
 import { useItemActions } from "../../../useItemActions";
 
@@ -169,7 +170,7 @@ export default function PantryScreen() {
 				onTouchStart={() =>
 					query ? search.current?.blur() : search.current?.cancelSearch()
 				}
-				contentContainerStyle={styles.list}
+				contentContainerStyle={rowStyles.list}
 				sections={sectionsOf(
 					shown.sort(SORTS[sort].compare),
 					grouping === "aisle" ? byAisle : byLocation,
@@ -188,7 +189,7 @@ export default function PantryScreen() {
 								label={SORTS[sort].label}
 								systemImage="line.3.horizontal.decrease"
 								modifiers={[
-									buttonStyle("bordered"),
+									buttonStyle("glass"),
 									buttonBorderShape("capsule"),
 									tint(accent),
 								]}
@@ -228,7 +229,7 @@ export default function PantryScreen() {
 					</ScrollView>
 				}
 				renderSectionHeader={({ section }) => (
-					<Text style={styles.header}>{section.title}</Text>
+					<Text style={rowStyles.header}>{section.title}</Text>
 				)}
 				renderItem={({ item, index, section }) => (
 					<Row
@@ -242,9 +243,9 @@ export default function PantryScreen() {
 				ItemSeparatorComponent={Separator}
 				ListEmptyComponent={
 					isPending ? (
-						<ActivityIndicator style={styles.empty} />
+						<ActivityIndicator style={rowStyles.empty} />
 					) : (
-						<Text style={styles.empty}>
+						<Text style={rowStyles.empty}>
 							{isError
 								? "Couldn't load the pantry."
 								: items.length === 0
@@ -272,7 +273,6 @@ function Row({
 	last: boolean;
 }) {
 	const { shop, undo, del, remove } = useItemActions(item);
-	const swipe = useRef<SwipeableMethods>(null);
 	// "Added" shows under the row for a few seconds, with Undo.
 	useEffect(() => {
 		if (!shop.isSuccess) return;
@@ -281,66 +281,56 @@ function Row({
 	}, [shop.isSuccess, shop.reset]);
 
 	return (
-		<Swipeable
-			ref={swipe}
-			containerStyle={[
-				styles.swipe,
-				first && styles.first,
-				last && styles.last,
-			]}
-			// The row covers the actions until it's swiped.
-			childrenContainerStyle={{ backgroundColor: card }}
-			// How far to drag before letting go does it (the actions are 96 wide).
-			leftThreshold={72}
-			rightThreshold={72}
-			renderLeftActions={() => (
-				<Action icon="cart.badge.plus" label="Add to list" color={accent} />
-			)}
-			renderRightActions={() => (
-				<Action icon="trash.fill" label="Delete" color={Color.ios.systemRed} />
-			)}
-			// Swiping far enough does the action, then the row slides back.
-			onSwipeableOpen={(direction) => {
-				swipe.current?.close();
-				if (direction === SwipeDirection.RIGHT) {
+		<SwipeRow
+			first={first}
+			last={last}
+			left={{
+				icon: "cart.badge.plus",
+				label: "Add to list",
+				color: accent,
+				onPress: () => {
 					Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 					shop.mutate();
-				} else {
-					Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-					remove();
-				}
+				},
+			}}
+			right={{
+				icon: "trash.fill",
+				label: "Delete",
+				color: Color.ios.systemRed,
+				onPress: () => remove(),
 			}}
 		>
-			{/* Gesture Handler's Pressable, so a swipe cancels the tap. Its style must
-			    be plain (Link merges it), so the pressed grey is a child instead. */}
+			{/* The Link only gives the long-press menu: it hands its tap to a plain
+			    View, which never fires one. TapRow opens the item instead. */}
 			<Link href={{ pathname: "/item/[id]", params: { id: item.id } }} asChild>
 				<Link.Trigger>
-					<RowPressable style={styles.row}>
-						{({ pressed }) => (
-							<>
-								{pressed && <View style={styles.rowPressed} />}
-								<AisleIcon icon={icon} />
-								<View style={styles.text}>
-									<Text style={styles.name} numberOfLines={1}>
-										{item.name}
+					<View>
+						<TapRow
+							onTap={() =>
+								router.push({ pathname: "/item/[id]", params: { id: item.id } })
+							}
+						>
+							<AisleIcon icon={icon} />
+							<View style={rowStyles.text}>
+								<Text style={rowStyles.name} numberOfLines={1}>
+									{item.name}
+								</Text>
+								{where && (
+									<Text style={rowStyles.where} numberOfLines={1}>
+										{where}
 									</Text>
-									{where && (
-										<Text style={styles.where} numberOfLines={1}>
-											{where}
-										</Text>
-									)}
-								</View>
-								{item.status === "low" && <Text style={styles.low}>Low</Text>}
-								{item.status === "out" && <Text style={styles.out}>Out</Text>}
-								<SymbolView
-									name="chevron.right"
-									tintColor={Color.ios.tertiaryLabel}
-									size={14}
-									weight="semibold"
-								/>
-							</>
-						)}
-					</RowPressable>
+								)}
+							</View>
+							{item.status === "low" && <Text style={styles.low}>Low</Text>}
+							{item.status === "out" && <Text style={styles.out}>Out</Text>}
+							<SymbolView
+								name="chevron.right"
+								tintColor={Color.ios.tertiaryLabel}
+								size={14}
+								weight="semibold"
+							/>
+						</TapRow>
+					</View>
 				</Link.Trigger>
 				{/* iOS's long-press menu, with the same actions as the swipes. */}
 				<Link.Menu>
@@ -353,8 +343,8 @@ function Row({
 				</Link.Menu>
 			</Link>
 			{shop.data && (
-				<View style={styles.status}>
-					<Text style={styles.statusText}>
+				<View style={rowStyles.status}>
+					<Text style={rowStyles.statusText}>
 						{shop.data.result === "added"
 							? "Added to the shopping list"
 							: `${shop.data.entry.qty} on the shopping list`}
@@ -365,29 +355,11 @@ function Row({
 				</View>
 			)}
 			{(shop.isError || undo.isError || del.isError) && (
-				<Text style={[styles.status, styles.error]}>
+				<Text style={[rowStyles.status, rowStyles.error]}>
 					Couldn't do that. Try again.
 				</Text>
 			)}
-		</Swipeable>
-	);
-}
-
-// What a swipe reveals behind the row.
-function Action({
-	icon,
-	label,
-	color,
-}: {
-	icon: SFSymbol;
-	label: string;
-	color: ColorValue;
-}) {
-	return (
-		<View style={[styles.action, { backgroundColor: color }]}>
-			<SymbolView name={icon} tintColor="white" size={22} />
-			<Text style={styles.actionText}>{label}</Text>
-		</View>
+		</SwipeRow>
 	);
 }
 
@@ -405,104 +377,28 @@ function Chip({
 			accessibilityRole="button"
 			accessibilityState={{ selected }}
 			onPress={onPress}
-			style={({ pressed }) => [
-				styles.chip,
-				selected && styles.chipOn,
-				pressed && styles.pressed,
-			]}
+			style={({ pressed }) => pressed && styles.pressed}
 		>
-			<Text style={[styles.chipText, selected && styles.chipTextOn]}>
-				{label}
-			</Text>
+			<Surface tint={selected ? accent : undefined} style={styles.chip}>
+				<Text style={[styles.chipText, selected && styles.chipTextOn]}>
+					{label}
+				</Text>
+			</Surface>
 		</Pressable>
 	);
 }
 
-// A hairline between rows, starting after the icon like iOS's own lists.
-function Separator() {
-	return (
-		<View style={styles.separator}>
-			<View style={styles.line} />
-		</View>
-	);
-}
-
 const styles = StyleSheet.create({
-	list: { paddingBottom: 32 },
 	chips: { gap: 8, alignItems: "center", paddingHorizontal: 16, paddingTop: 8 },
 	chip: {
 		paddingHorizontal: 14,
 		paddingVertical: 7,
 		borderRadius: 999,
-		backgroundColor: card,
 	},
-	chipOn: { backgroundColor: accent },
 	chipText: { fontSize: 15, fontWeight: "500", color: Color.ios.label },
 	chipTextOn: { color: onAccent },
 	pressed: { opacity: 0.6 },
-	header: {
-		marginHorizontal: 32,
-		marginTop: 24,
-		marginBottom: 8,
-		fontSize: 13,
-		textTransform: "uppercase",
-		color: Color.ios.secondaryLabel,
-	},
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 12,
-		minHeight: 52,
-		paddingHorizontal: 16,
-		paddingVertical: 10,
-	},
-	rowPressed: {
-		position: "absolute",
-		inset: 0,
-		backgroundColor: Color.ios.systemFill,
-	},
-	// The card a row sits on; it clips the swipe actions to the card's corners.
-	swipe: { marginHorizontal: 16, overflow: "hidden", backgroundColor: card },
-	action: {
-		width: 96,
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 4,
-	},
-	actionText: { fontSize: 13, fontWeight: "600", color: "white" },
-	status: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingBottom: 10,
-		paddingLeft: 60,
-	},
-	statusText: { fontSize: 13, color: Color.ios.secondaryLabel },
 	undo: { fontSize: 13, fontWeight: "600", color: accent },
-	error: { fontSize: 13, color: Color.ios.systemRed },
-	first: {
-		borderTopLeftRadius: 16,
-		borderTopRightRadius: 16,
-		borderCurve: "continuous",
-	},
-	last: {
-		borderBottomLeftRadius: 16,
-		borderBottomRightRadius: 16,
-		borderCurve: "continuous",
-	},
-	text: { flex: 1 },
-	name: { fontSize: 17, color: Color.ios.label },
-	where: { fontSize: 13, color: Color.ios.secondaryLabel },
 	low: { fontSize: 15, fontWeight: "600", color: Color.ios.systemOrange },
 	out: { fontSize: 15, fontWeight: "600", color: Color.ios.systemRed },
-	separator: { marginHorizontal: 16, paddingLeft: 60, backgroundColor: card },
-	line: {
-		height: StyleSheet.hairlineWidth,
-		backgroundColor: Color.ios.separator,
-	},
-	empty: {
-		marginTop: 48,
-		textAlign: "center",
-		color: Color.ios.secondaryLabel,
-	},
 });
