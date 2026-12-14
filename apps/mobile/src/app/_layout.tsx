@@ -24,6 +24,20 @@ export default function RootLayout() {
 					<Stack>
 						<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 						<Stack.Screen
+							name="scan"
+							options={{ presentation: "fullScreenModal", headerShown: false }}
+						/>
+						<Stack.Screen
+							name="barcode/[code]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: [0.6, 1],
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
 							name="add"
 							options={{
 								presentation: "formSheet",

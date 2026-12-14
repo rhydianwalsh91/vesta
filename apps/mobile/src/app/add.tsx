@@ -3,14 +3,13 @@ import { pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Color, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { Color, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { client } from "../api";
 import { locationsQuery, pantryQuery, shoppingQuery } from "../queries";
 import { accent } from "../theme";
-import { Button, Chip, FormCard, MenuRow, Surface } from "../ui";
+import { Button, Chip, FormCard, MenuRow, Surface, TextField } from "../ui";
 
 const TARGETS = { shopping: "Shopping", pantry: "Pantry", tag: "New tag" };
 type Target = keyof typeof TARGETS;
@@ -44,52 +43,9 @@ export default function AddScreen() {
 			{target === "shopping" && <ShoppingForm />}
 			{target === "pantry" && <PantryForm startName={params.name} />}
 			{target === "tag" && <NewTag />}
+			{/* Swaps the sheet for the full-screen scanner. */}
+			<Button label="Scan a barcode" onPress={() => router.replace("/scan")} />
 		</View>
-	);
-}
-
-// A text field with its round send button inside, like Messages. Return adds
-// too, and the keyboard stays up for the next one.
-function AddField({
-	value,
-	onChangeText,
-	onAdd,
-	placeholder,
-}: {
-	value: string;
-	onChangeText: (text: string) => void;
-	onAdd: () => void;
-	placeholder: string;
-}) {
-	const empty = !value.trim();
-	return (
-		<Surface style={styles.field}>
-			<TextInput
-				style={styles.input}
-				value={value}
-				onChangeText={onChangeText}
-				placeholder={placeholder}
-				placeholderTextColor={Color.ios.placeholderText}
-				autoFocus
-				maxLength={100}
-				returnKeyType="done"
-				submitBehavior="submit"
-				onSubmitEditing={() => !empty && onAdd()}
-			/>
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel="Add"
-				disabled={empty}
-				hitSlop={8}
-				onPress={onAdd}
-			>
-				<SymbolView
-					name="arrow.up.circle.fill"
-					tintColor={empty ? Color.ios.tertiaryLabel : accent}
-					size={30}
-				/>
-			</Pressable>
-		</Surface>
 	);
 }
 
@@ -137,7 +93,8 @@ function ShoppingForm() {
 
 	return (
 		<>
-			<AddField
+			<TextField
+				autoFocus
 				value={name}
 				onChangeText={setName}
 				onAdd={() => add(name)}
@@ -204,7 +161,8 @@ function PantryForm({ startName = "" }: { startName?: string }) {
 
 	return (
 		<>
-			<AddField
+			<TextField
+				autoFocus
 				value={name}
 				onChangeText={setName}
 				onAdd={add}
@@ -279,16 +237,6 @@ function NewTag() {
 
 const styles = StyleSheet.create({
 	sheet: { padding: 20, paddingTop: 28, gap: 16 },
-	field: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 8,
-		paddingLeft: 16,
-		paddingRight: 8,
-		minHeight: 50,
-		borderRadius: 25,
-	},
-	input: { flex: 1, fontSize: 17, color: Color.ios.label },
 	hint: { marginLeft: 4, fontSize: 13, color: Color.ios.secondaryLabel },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, minHeight: 34 },
 	status: { marginLeft: 4, fontSize: 15, color: accent },

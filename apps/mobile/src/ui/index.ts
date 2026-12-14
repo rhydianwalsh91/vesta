@@ -6,3 +6,4 @@ export { FormCard, FormRow, MenuRow } from "./form";
 export { rowStyles, Separator, TapRow } from "./rows";
 export { Surface } from "./Surface";
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
+export { TextField } from "./TextField";
