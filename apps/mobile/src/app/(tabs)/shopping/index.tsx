@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListEntry, PantryEntry } from "@vesta/shared";
 import * as Haptics from "expo-haptics";
 import { Color, Link, router } from "expo-router";
@@ -6,8 +6,12 @@ import { SymbolView } from "expo-symbols";
 import { useRef } from "react";
 import {
 	ActivityIndicator,
+	Alert,
+	LayoutAnimation,
+	Pressable,
 	RefreshControl,
 	SectionList,
+	StyleSheet,
 	Text,
 	View,
 } from "react-native";
@@ -16,6 +20,7 @@ import Swipeable, {
 	SwipeDirection,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { AisleIcon } from "../../../AisleIcon";
+import { client } from "../../../api";
 import { Action, rowStyles, Separator, TapRow } from "../../../ListParts";
 import { pantryQuery, shoppingQuery } from "../../../queries";
 import { accent, card } from "../../../theme";
@@ -68,9 +73,13 @@ export default function ShoppingScreen() {
 					</Text>
 				) : undefined
 			}
-			renderSectionHeader={({ section }) => (
-				<Text style={rowStyles.header}>{section.title}</Text>
-			)}
+			renderSectionHeader={({ section }) =>
+				section.key === "done" ? (
+					<DoneHeader count={section.data.length} />
+				) : (
+					<Text style={rowStyles.header}>{section.title}</Text>
+				)
+			}
 			renderItem={({ item: entry, index, section }) => (
 				<EntryRow
 					entry={entry}
@@ -94,6 +103,74 @@ export default function ShoppingScreen() {
 				)
 			}
 		/>
+	);
+}
+
+// Done's header, with what to do once you're home with everything ticked.
+// Restock: you bought them, so what's kept in the pantry has plenty again
+// (one-offs just come off). Clear: just off the list. Both ask first.
+function DoneHeader({ count }: { count: number }) {
+	const queryClient = useQueryClient();
+	const { mutate } = useMutation({
+		mutationFn: async (
+			send: () => Promise<{ ok: boolean; status: number }>,
+		) => {
+			const res = await send();
+			if (!res.ok) throw new Error(`Clearing ticked failed: ${res.status}`);
+		},
+		onError: () => Alert.alert("Couldn't do that to the ticked items."),
+		onSettled: () =>
+			Promise.all([
+				queryClient.invalidateQueries(shoppingQuery),
+				queryClient.invalidateQueries(pantryQuery),
+			]),
+	});
+	const items = count === 1 ? "1 ticked item" : `${count} ticked items`;
+	// Takes the ticked rows off at once, gliding, then sends.
+	const run = (send: () => Promise<{ ok: boolean; status: number }>) => {
+		queryClient.cancelQueries(shoppingQuery);
+		LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+		queryClient.setQueryData(shoppingQuery.queryKey, (list) =>
+			list?.filter((entry) => !entry.checked),
+		);
+		mutate(send);
+	};
+	const confirm = (
+		action: string,
+		message: string,
+		send: () => Promise<{ ok: boolean; status: number }>,
+	) =>
+		Alert.alert(`${action} ${items}?`, message, [
+			{ text: "Cancel", style: "cancel" },
+			{ text: action, onPress: () => run(send) },
+		]);
+
+	return (
+		<View style={styles.doneHeader}>
+			<Text style={styles.doneTitle}>Done</Text>
+			<Pressable
+				hitSlop={8}
+				onPress={() =>
+					confirm(
+						"Restock",
+						"They come off the list, and anything kept in the pantry goes back to plenty.",
+						() => client.api.shopping.checked.restock.$post(),
+					)
+				}
+			>
+				<Text style={styles.doneButton}>Restock</Text>
+			</Pressable>
+			<Pressable
+				hitSlop={8}
+				onPress={() =>
+					confirm("Clear", "They come off the list.", () =>
+						client.api.shopping.checked.$delete(),
+					)
+				}
+			>
+				<Text style={styles.doneButton}>Clear</Text>
+			</Pressable>
+		</View>
 	);
 }
 
@@ -225,3 +302,21 @@ function EntryRow({
 		</Swipeable>
 	);
 }
+
+const styles = StyleSheet.create({
+	doneHeader: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 20,
+		marginHorizontal: 32,
+		marginTop: 24,
+		marginBottom: 8,
+	},
+	doneTitle: {
+		flex: 1,
+		fontSize: 13,
+		textTransform: "uppercase",
+		color: Color.ios.secondaryLabel,
+	},
+	doneButton: { fontSize: 15, fontWeight: "600", color: accent },
+});
