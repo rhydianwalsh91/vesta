@@ -34,9 +34,10 @@ import { pantryQuery } from "../../../queries";
 import { accent } from "../../../theme";
 import {
 	AisleIcon,
+	asCards,
 	Chip,
+	ListCard,
 	rowStyles,
-	Separator,
 	SwipeRow,
 	TapRow,
 } from "../../../ui";
@@ -179,11 +180,13 @@ export default function PantryScreen() {
 					query ? search.current?.blur() : search.current?.cancelSearch()
 				}
 				contentContainerStyle={rowStyles.list}
-				sections={sectionsOf(
-					shown.sort(SORTS[sort].compare),
-					grouping === "aisle" ? byAisle : byLocation,
+				sections={asCards(
+					sectionsOf(
+						shown.sort(SORTS[sort].compare),
+						grouping === "aisle" ? byAisle : byLocation,
+					),
 				)}
-				keyExtractor={(item) => item.id}
+				keyExtractor={(rows) => rows[0]?.id ?? ""}
 				stickySectionHeadersEnabled={false}
 				ListHeaderComponent={
 					<ScrollView
@@ -239,16 +242,18 @@ export default function PantryScreen() {
 				renderSectionHeader={({ section }) => (
 					<Text style={rowStyles.header}>{section.title}</Text>
 				)}
-				renderItem={({ item, index, section }) => (
-					<Row
-						item={item}
-						icon={iconOf(item.category)}
-						where={grouping === "aisle" ? item.locationName : undefined}
-						first={index === 0}
-						last={index === section.data.length - 1}
-					/>
+				renderItem={({ item: rows }) => (
+					<ListCard>
+						{rows.map((item) => (
+							<Row
+								key={item.id}
+								item={item}
+								icon={iconOf(item.category)}
+								where={grouping === "aisle" ? item.locationName : undefined}
+							/>
+						))}
+					</ListCard>
 				)}
-				ItemSeparatorComponent={Separator}
 				ListEmptyComponent={
 					isPending ? (
 						<ActivityIndicator style={rowStyles.empty} />
@@ -271,14 +276,10 @@ function Row({
 	item,
 	icon,
 	where,
-	first,
-	last,
 }: {
 	item: PantryEntry;
 	icon: string;
 	where?: string;
-	first: boolean;
-	last: boolean;
 }) {
 	const { shop, undo, del, remove } = useItemActions(item);
 	// "Added" shows under the row for a few seconds, with Undo.
@@ -290,8 +291,6 @@ function Row({
 
 	return (
 		<SwipeRow
-			first={first}
-			last={last}
 			left={{
 				icon: "cart.badge.plus",
 				label: "Add to list",

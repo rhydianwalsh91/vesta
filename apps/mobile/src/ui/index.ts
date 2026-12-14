@@ -3,7 +3,7 @@ export { AisleIcon } from "./AisleIcon";
 export { Button } from "./Button";
 export { Chip } from "./Chip";
 export { FormCard, FormRow, MenuRow } from "./form";
-export { rowStyles, Separator, TapRow } from "./rows";
+export { asCards, ListCard, rowStyles, TapRow } from "./rows";
 export { Surface } from "./Surface";
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
 export { TextField } from "./TextField";

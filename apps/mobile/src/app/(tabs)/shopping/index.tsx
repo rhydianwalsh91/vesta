@@ -17,7 +17,14 @@ import {
 import { client } from "../../../api";
 import { pantryQuery, shoppingQuery } from "../../../queries";
 import { accent } from "../../../theme";
-import { AisleIcon, rowStyles, Separator, SwipeRow, TapRow } from "../../../ui";
+import {
+	AisleIcon,
+	asCards,
+	ListCard,
+	rowStyles,
+	SwipeRow,
+	TapRow,
+} from "../../../ui";
 import { useAisles } from "../../../useAisles";
 import { addToPantry, useEntryActions } from "../../../useEntryActions";
 
@@ -57,8 +64,8 @@ export default function ShoppingScreen() {
 			<SectionList
 				contentInsetAdjustmentBehavior="automatic"
 				contentContainerStyle={rowStyles.list}
-				sections={sections}
-				keyExtractor={(entry) => entry.id}
+				sections={asCards(sections)}
+				keyExtractor={(rows) => rows[0]?.id ?? ""}
 				stickySectionHeadersEnabled={false}
 				// Pull down to see what someone else has added.
 				refreshControl={
@@ -83,19 +90,21 @@ export default function ShoppingScreen() {
 						<Text style={rowStyles.header}>{section.title}</Text>
 					)
 				}
-				renderItem={({ item: entry, index, section }) => (
-					<EntryRow
-						entry={entry}
-						icon={iconOf(entry.category)}
-						// What it restocks: the pantry item with the same ingredient.
-						// None means a one-off (chicken this week).
-						kept={items?.find((i) => i.ingredientId === entry.ingredientId)}
-						first={index === 0}
-						last={index === section.data.length - 1}
-					/>
+				renderItem={({ item: rows }) => (
+					// Hairlines start after the tick and the icon.
+					<ListCard inset={96}>
+						{rows.map((entry) => (
+							<EntryRow
+								key={entry.id}
+								entry={entry}
+								icon={iconOf(entry.category)}
+								// What it restocks: the pantry item with the same ingredient.
+								// None means a one-off (chicken this week).
+								kept={items?.find((i) => i.ingredientId === entry.ingredientId)}
+							/>
+						))}
+					</ListCard>
 				)}
-				// After the tick and the icon.
-				ItemSeparatorComponent={() => <Separator inset={96} />}
 				ListEmptyComponent={
 					list.isPending ? (
 						<ActivityIndicator style={rowStyles.empty} />
@@ -182,14 +191,10 @@ function EntryRow({
 	entry,
 	icon,
 	kept,
-	first,
-	last,
 }: {
 	entry: ListEntry;
 	icon: string;
 	kept?: PantryEntry;
-	first: boolean;
-	last: boolean;
 }) {
 	const { change, patch, remove, restock } = useEntryActions(entry);
 	// The quantity only shows when it's over 1, or has a unit.
@@ -199,8 +204,6 @@ function EntryRow({
 
 	return (
 		<SwipeRow
-			first={first}
-			last={last}
 			// Restocked for things kept in the pantry; a one-off can start being kept.
 			left={
 				kept
