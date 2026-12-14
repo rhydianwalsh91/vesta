@@ -7,7 +7,6 @@ import {
 	View,
 } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
-import { card } from "../theme";
 
 // Rows on rounded cards, in sections, iOS Settings style: what the pantry and
 // shopping lists share.
@@ -97,7 +96,7 @@ export const rowStyles = StyleSheet.create({
 	name: { fontSize: 17, color: Color.ios.label },
 	ticked: { color: Color.ios.secondaryLabel },
 	where: { fontSize: 13, color: Color.ios.secondaryLabel },
-	separator: { marginHorizontal: 16, backgroundColor: card },
+	separator: { marginHorizontal: 16 },
 	line: {
 		height: StyleSheet.hairlineWidth,
 		backgroundColor: Color.ios.separator,

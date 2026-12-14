@@ -9,7 +9,8 @@ import {
 	View,
 } from "react-native";
 import { pantryQuery, shoppingQuery } from "../../../queries";
-import { accent, card } from "../../../theme";
+import { accent } from "../../../theme";
+import { Surface } from "../../../ui";
 
 export default function HomeScreen() {
 	const shopping = useQuery(shoppingQuery);
@@ -69,7 +70,7 @@ function Tile({
 	label: string;
 }) {
 	return (
-		<View style={styles.tile}>
+		<Surface style={styles.tile}>
 			<View style={styles.tileTop}>
 				<View style={[styles.badge, { backgroundColor: tint }]}>
 					<SymbolView name={icon} tintColor="white" size={18} />
@@ -77,7 +78,7 @@ function Tile({
 				<Text style={styles.count}>{count ?? "–"}</Text>
 			</View>
 			<Text style={styles.label}>{label}</Text>
-		</View>
+		</Surface>
 	);
 }
 
@@ -95,7 +96,6 @@ const styles = StyleSheet.create({
 		borderRadius: 16,
 		// iOS's smoother rounded corners, the shape app icons use.
 		borderCurve: "continuous",
-		backgroundColor: card,
 	},
 	tileTop: {
 		flexDirection: "row",

@@ -23,8 +23,8 @@ import {
 } from "react-native";
 import { client } from "../../api";
 import { locationsQuery, pantryQuery, shoppingQuery } from "../../queries";
-import { accent, card } from "../../theme";
-import { AisleIcon, Button } from "../../ui";
+import { accent } from "../../theme";
+import { AisleIcon, Button, Surface } from "../../ui";
 import { useAisles } from "../../useAisles";
 import { useItemActions } from "../../useItemActions";
 
@@ -243,7 +243,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				/>
 			</View>
 			{addTag.data && (
-				<View style={styles.tagCard}>
+				<Surface style={styles.tagCard}>
 					<Text selectable style={styles.tagUrl}>
 						{addTag.data}
 					</Text>
@@ -252,7 +252,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						and hold the sticker to your phone. Then scan the sticker to finish
 						setting it up.
 					</Text>
-				</View>
+				</Surface>
 			)}
 			{shop.data && (
 				<Text style={styles.footnote}>
@@ -303,7 +303,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 				</Text>
 			</View>
 
-			<View style={styles.card}>
+			<Surface style={styles.card}>
 				<View style={styles.row}>
 					<Text style={styles.rowLabel}>Where it's kept</Text>
 					<Host matchContents alignment="trailing">
@@ -338,7 +338,7 @@ function ItemDetails({ item }: { item: PantryEntry }) {
 						</Picker>
 					</Host>
 				</View>
-			</View>
+			</Surface>
 
 			{(change.isError ||
 				shop.isError ||
@@ -392,7 +392,6 @@ const styles = StyleSheet.create({
 		paddingLeft: 16,
 		borderRadius: 16,
 		borderCurve: "continuous",
-		backgroundColor: card,
 	},
 	row: {
 		flexDirection: "row",
@@ -413,7 +412,6 @@ const styles = StyleSheet.create({
 		padding: 16,
 		borderRadius: 16,
 		borderCurve: "continuous",
-		backgroundColor: card,
 	},
 	tagUrl: { fontSize: 15, fontWeight: "600", color: Color.ios.label },
 	photo: {

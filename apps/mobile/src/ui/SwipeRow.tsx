@@ -13,7 +13,7 @@ import Animated, {
 	useAnimatedStyle,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { card } from "../theme";
+import { Surface } from "./Surface";
 
 export type SwipeAction = {
 	icon: SFSymbol;
@@ -72,8 +72,6 @@ export function SwipeRow({
 		<Swipeable
 			ref={swipe}
 			containerStyle={[styles.card, first && styles.first, last && styles.last]}
-			// The row covers the actions until it's swiped.
-			childrenContainerStyle={{ backgroundColor: card }}
 			renderLeftActions={left && panel(left, "left")}
 			renderRightActions={right && panel(right, "right")}
 			onSwipeableWillOpen={(direction) => {
@@ -83,8 +81,10 @@ export function SwipeRow({
 			onSwipeableOpen={() => setOpen(true)}
 			onSwipeableClose={() => setOpen(false)}
 		>
-			{children}
-			{open && <Closer onTap={() => swipe.current?.close()} />}
+			<Surface>
+				{children}
+				{open && <Closer onTap={() => swipe.current?.close()} />}
+			</Surface>
 		</Swipeable>
 	);
 }
@@ -154,7 +154,7 @@ function Closer({ onTap }: { onTap: () => void }) {
 
 const styles = StyleSheet.create({
 	// The card clips the actions to its corners.
-	card: { marginHorizontal: 16, overflow: "hidden", backgroundColor: card },
+	card: { marginHorizontal: 16, overflow: "hidden" },
 	first: {
 		borderTopLeftRadius: 16,
 		borderTopRightRadius: 16,

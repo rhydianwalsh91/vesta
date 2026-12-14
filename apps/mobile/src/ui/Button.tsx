@@ -1,7 +1,8 @@
 import { Color } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text } from "react-native";
-import { accent, card, onAccent } from "../theme";
+import { accent, onAccent } from "../theme";
+import { Surface } from "./Surface";
 
 // A sheet's button. With an icon it's a square tile (icon over label) that
 // shares a row with others; without one it's full width. primary: solid green.
@@ -27,28 +28,31 @@ export function Button({
 			disabled={disabled}
 			onPress={onPress}
 			style={({ pressed }) => [
-				styles.button,
 				icon && styles.tile,
-				primary && styles.primary,
 				(pressed || disabled) && styles.dim,
 			]}
 		>
-			{icon && (
-				<SymbolView
-					name={icon}
-					tintColor={primary ? onAccent : accent}
-					size={24}
-				/>
-			)}
-			<Text
-				style={[
-					styles.label,
-					primary && styles.primaryLabel,
-					destructive && styles.destructive,
-				]}
+			<Surface
+				tint={primary ? accent : undefined}
+				style={[styles.button, icon && styles.tileInner]}
 			>
-				{label}
-			</Text>
+				{icon && (
+					<SymbolView
+						name={icon}
+						tintColor={primary ? onAccent : accent}
+						size={24}
+					/>
+				)}
+				<Text
+					style={[
+						styles.label,
+						primary && styles.primaryLabel,
+						destructive && styles.destructive,
+					]}
+				>
+					{label}
+				</Text>
+			</Surface>
 		</Pressable>
 	);
 }
@@ -61,10 +65,9 @@ const styles = StyleSheet.create({
 		minHeight: 50,
 		borderRadius: 16,
 		borderCurve: "continuous",
-		backgroundColor: card,
 	},
-	tile: { flex: 1, paddingVertical: 14 },
-	primary: { backgroundColor: accent },
+	tile: { flex: 1 },
+	tileInner: { paddingVertical: 14 },
 	dim: { opacity: 0.6 },
 	label: { fontSize: 15, fontWeight: "600", color: accent },
 	primaryLabel: { color: onAccent },

@@ -31,8 +31,15 @@ import {
 } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
 import { pantryQuery } from "../../../queries";
-import { accent, card, onAccent } from "../../../theme";
-import { AisleIcon, rowStyles, Separator, SwipeRow, TapRow } from "../../../ui";
+import { accent, onAccent } from "../../../theme";
+import {
+	AisleIcon,
+	rowStyles,
+	Separator,
+	Surface,
+	SwipeRow,
+	TapRow,
+} from "../../../ui";
 import { useAisles } from "../../../useAisles";
 import { useItemActions } from "../../../useItemActions";
 
@@ -182,7 +189,7 @@ export default function PantryScreen() {
 								label={SORTS[sort].label}
 								systemImage="line.3.horizontal.decrease"
 								modifiers={[
-									buttonStyle("bordered"),
+									buttonStyle("glass"),
 									buttonBorderShape("capsule"),
 									tint(accent),
 								]}
@@ -370,15 +377,13 @@ function Chip({
 			accessibilityRole="button"
 			accessibilityState={{ selected }}
 			onPress={onPress}
-			style={({ pressed }) => [
-				styles.chip,
-				selected && styles.chipOn,
-				pressed && styles.pressed,
-			]}
+			style={({ pressed }) => pressed && styles.pressed}
 		>
-			<Text style={[styles.chipText, selected && styles.chipTextOn]}>
-				{label}
-			</Text>
+			<Surface tint={selected ? accent : undefined} style={styles.chip}>
+				<Text style={[styles.chipText, selected && styles.chipTextOn]}>
+					{label}
+				</Text>
+			</Surface>
 		</Pressable>
 	);
 }
@@ -389,9 +394,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 14,
 		paddingVertical: 7,
 		borderRadius: 999,
-		backgroundColor: card,
 	},
-	chipOn: { backgroundColor: accent },
 	chipText: { fontSize: 15, fontWeight: "500", color: Color.ios.label },
 	chipTextOn: { color: onAccent },
 	pressed: { opacity: 0.6 },

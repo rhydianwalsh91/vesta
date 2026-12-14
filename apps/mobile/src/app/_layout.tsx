@@ -6,7 +6,7 @@ import {
 import { Stack, ThemeProvider } from "expo-router";
 import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { navigationTheme, page } from "../theme";
+import { navigationTheme } from "../theme";
 
 // One cache for the whole app; every useQuery reads from it.
 const queryClient = new QueryClient();
@@ -31,7 +31,8 @@ export default function RootLayout() {
 								sheetAllowedDetents: "fitToContents",
 								sheetGrabberVisible: true,
 								headerShown: false,
-								contentStyle: { backgroundColor: page },
+								// See-through, so iOS 26 draws the sheet in its own Liquid Glass.
+								contentStyle: { backgroundColor: "transparent" },
 							}}
 						/>
 						<Stack.Screen
@@ -42,7 +43,8 @@ export default function RootLayout() {
 								sheetAllowedDetents: [0.5, 1],
 								sheetGrabberVisible: true,
 								headerShown: false,
-								contentStyle: { backgroundColor: page },
+								// See-through, so iOS 26 draws the sheet in its own Liquid Glass.
+								contentStyle: { backgroundColor: "transparent" },
 							}}
 						/>
 					</Stack>

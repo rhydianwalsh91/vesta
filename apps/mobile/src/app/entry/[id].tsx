@@ -6,8 +6,8 @@ import * as Haptics from "expo-haptics";
 import { Color, router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { pantryQuery, shoppingQuery } from "../../queries";
-import { accent, card } from "../../theme";
-import { AisleIcon, Button } from "../../ui";
+import { accent } from "../../theme";
+import { AisleIcon, Button, Surface } from "../../ui";
 import { useAisles } from "../../useAisles";
 import { useEntryActions } from "../../useEntryActions";
 
@@ -49,7 +49,7 @@ function EntryDetails({ entry }: { entry: ListEntry }) {
 				</View>
 			</View>
 
-			<View style={styles.card}>
+			<Surface style={styles.card}>
 				<View style={styles.row}>
 					<Host matchContents={{ vertical: true }} style={styles.grow}>
 						<Stepper
@@ -78,7 +78,7 @@ function EntryDetails({ entry }: { entry: ListEntry }) {
 						</Picker>
 					</Host>
 				</View>
-			</View>
+			</Surface>
 
 			{change.isError && (
 				<Text style={styles.error}>Couldn't save that. Try again.</Text>
@@ -109,7 +109,6 @@ const styles = StyleSheet.create({
 		paddingLeft: 16,
 		borderRadius: 16,
 		borderCurve: "continuous",
-		backgroundColor: card,
 	},
 	row: {
 		flexDirection: "row",
