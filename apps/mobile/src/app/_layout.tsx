@@ -37,6 +37,26 @@ export default function RootLayout() {
 							}}
 						/>
 						<Stack.Screen
+							name="aisle/[id]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: [0.6, 1],
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
+							name="location/[id]"
+							options={{
+								presentation: "formSheet",
+								sheetAllowedDetents: "fitToContents",
+								sheetGrabberVisible: true,
+								headerShown: false,
+								contentStyle: { backgroundColor: "transparent" },
+							}}
+						/>
+						<Stack.Screen
 							name="scan"
 							options={{ presentation: "fullScreenModal", headerShown: false }}
 						/>

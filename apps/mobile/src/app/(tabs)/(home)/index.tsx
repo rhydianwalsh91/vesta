@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Color } from "expo-router";
+import { Color, router, Stack } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
 	type ColorValue,
@@ -17,42 +17,51 @@ export default function HomeScreen() {
 	const pantry = useQuery(pantryQuery);
 
 	return (
-		<ScrollView
-			contentInsetAdjustmentBehavior="automatic"
-			contentContainerStyle={styles.page}
-		>
-			{(shopping.isError || pantry.isError) && (
-				<Text style={styles.error}>
-					Couldn't reach the API. Is `pnpm dev` running on your Mac?
-				</Text>
-			)}
-			<View style={styles.tiles}>
-				<Tile
-					icon="cart.fill"
-					tint={accent}
-					count={shopping.data?.filter((entry) => !entry.checked).length}
-					label="To buy"
+		<>
+			<Stack.Toolbar placement="right">
+				<Stack.Toolbar.Button
+					icon="gearshape"
+					accessibilityLabel="Settings"
+					onPress={() => router.push("/settings")}
 				/>
-				<Tile
-					icon="battery.25percent"
-					tint={Color.ios.systemOrange}
-					count={pantry.data?.filter((item) => item.status === "low").length}
-					label="Running low"
-				/>
-				<Tile
-					icon="xmark.bin.fill"
-					tint={Color.ios.systemRed}
-					count={pantry.data?.filter((item) => item.status === "out").length}
-					label="Run out"
-				/>
-				<Tile
-					icon="archivebox.fill"
-					tint={Color.ios.systemGray}
-					count={pantry.data?.length}
-					label="In the pantry"
-				/>
-			</View>
-		</ScrollView>
+			</Stack.Toolbar>
+			<ScrollView
+				contentInsetAdjustmentBehavior="automatic"
+				contentContainerStyle={styles.page}
+			>
+				{(shopping.isError || pantry.isError) && (
+					<Text style={styles.error}>
+						Couldn't reach the API. Is `pnpm dev` running on your Mac?
+					</Text>
+				)}
+				<View style={styles.tiles}>
+					<Tile
+						icon="cart.fill"
+						tint={accent}
+						count={shopping.data?.filter((entry) => !entry.checked).length}
+						label="To buy"
+					/>
+					<Tile
+						icon="battery.25percent"
+						tint={Color.ios.systemOrange}
+						count={pantry.data?.filter((item) => item.status === "low").length}
+						label="Running low"
+					/>
+					<Tile
+						icon="xmark.bin.fill"
+						tint={Color.ios.systemRed}
+						count={pantry.data?.filter((item) => item.status === "out").length}
+						label="Run out"
+					/>
+					<Tile
+						icon="archivebox.fill"
+						tint={Color.ios.systemGray}
+						count={pantry.data?.length}
+						label="In the pantry"
+					/>
+				</View>
+			</ScrollView>
+		</>
 	);
 }
 

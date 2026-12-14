@@ -16,6 +16,7 @@ export function TextField({
 	onChangeText,
 	placeholder,
 	onAdd,
+	onDone,
 	autoFocus,
 	keyboardType,
 }: {
@@ -23,6 +24,8 @@ export function TextField({
 	onChangeText: (text: string) => void;
 	placeholder: string;
 	onAdd?: () => void;
+	// Called when you finish (Done, or tap away): for a rename that saves then.
+	onDone?: () => void;
 	autoFocus?: boolean;
 	keyboardType?: KeyboardTypeOptions;
 }) {
@@ -41,6 +44,7 @@ export function TextField({
 				returnKeyType="done"
 				submitBehavior={onAdd ? "submit" : "blurAndSubmit"}
 				onSubmitEditing={() => !empty && onAdd?.()}
+				onEndEditing={onDone}
 			/>
 			{onAdd && (
 				<Pressable
